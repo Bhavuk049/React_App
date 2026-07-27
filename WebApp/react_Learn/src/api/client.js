@@ -15,3 +15,42 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+// A separate instance (no interceptors) avoids re-triggering the 401 handler below
+// when the refresh call itself fails.
+const refreshClient = axios.create({ baseURL });
+
+let refreshInFlight = null;
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const { config, response } = error;
+    const refreshToken = localStorage.getItem("refreshToken");
+
+    if (response?.status !== 401 || config._retried || config.url === "/auth/refresh" || !refreshToken) {
+      throw error;
+    }
+    config._retried = true;
+
+    refreshInFlight ??= refreshClient
+      .post("/auth/refresh", { refreshToken })
+      .then(({ data }) => {
+        localStorage.setItem("accessToken", data.accessToken);
+        localStorage.setItem("refreshToken", data.refreshToken);
+        return data.accessToken;
+      })
+      .catch((refreshError) => {
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+        throw refreshError;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+
+    const accessToken = await refreshInFlight;
+    config.headers.Authorization = `Bearer ${accessToken}`;
+    return api.request(config);
+  },
+);

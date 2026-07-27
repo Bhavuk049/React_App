@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
 import { useAuth } from "../hooks/useAuth.js";
 import { useCart } from "../hooks/useCart.js";
 import { useListAddressesQuery } from "../store/api/usersApi.js";
@@ -34,7 +35,6 @@ export function CheckoutPage() {
   const [deliveryMethod, setDeliveryMethod] = useState("HOME_DELIVERY");
   const [contactPhone, setContactPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("COD");
-  const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
@@ -52,7 +52,6 @@ export function CheckoutPage() {
   }
 
   async function handlePlaceOrder() {
-    setError("");
     setFieldErrors({});
 
     if (deliveryMethod === "PICKUP" && !/^\d{10}$/.test(contactPhone)) {
@@ -72,7 +71,7 @@ export function CheckoutPage() {
       clearCart();
     } catch (err) {
       setFieldErrors(getFieldErrors(err));
-      setError(err.data?.error ?? "Could not place your order.");
+      toast.error(err.data?.error ?? "Could not place your order.");
     } finally {
       setPlacing(false);
     }
@@ -288,8 +287,6 @@ export function CheckoutPage() {
           ))}
         </div>
       </section>
-
-      {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
 
       <button
         onClick={handlePlaceOrder}

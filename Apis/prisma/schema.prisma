@@ -38,6 +38,9 @@ model StoreSettings {
   country      String   @default("India")
   promoBarEnabled  Boolean  @default(true)
   promoBarMessages String[] @default([])
+  facebookUrl  String?
+  instagramUrl String?
+  youtubeUrl   String?
   updatedAt    DateTime @updatedAt
 
   @@map("store_settings")
@@ -91,8 +94,22 @@ model User {
   orders           Order[]
   cartItems        CartItem[]
   productStockLogs ProductStockLog[]
+  refreshTokens    RefreshToken[]
 
   @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
 }
 
 model EmailOtp {

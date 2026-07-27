@@ -48,16 +48,23 @@ async function deleteImageFiles(imageUrls) {
   );
 }
 
+const SORT_ORDER_BY = {
+  newest: { createdAt: "desc" },
+  price_asc: { price: "asc" },
+  price_desc: { price: "desc" },
+};
+
 const listQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   category: z.string().optional(),
   search: z.string().optional(),
   featured: z.coerce.boolean().optional(),
+  sort: z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
 });
 
 export async function listProducts(req, res) {
-  const { page, pageSize, category, search, featured } = listQuerySchema.parse(req.query);
+  const { page, pageSize, category, search, featured, sort } = listQuerySchema.parse(req.query);
 
   const where = {
     isActive: true,
@@ -76,7 +83,7 @@ export async function listProducts(req, res) {
       where,
       omit: { purchasePrice: true },
       include: { category: true },
-      orderBy: { createdAt: "desc" },
+      orderBy: SORT_ORDER_BY[sort],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),

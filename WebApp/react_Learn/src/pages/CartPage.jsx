@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import { useCart } from "../hooks/useCart.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { resolveImageUrl } from "../utils/images.js";
@@ -12,6 +13,11 @@ export function CartPage() {
 
   function handleCheckout() {
     navigate(user ? "/checkout" : "/login");
+  }
+
+  function handleRemove(productId, name) {
+    removeItem(productId);
+    toast.success(`Removed ${name} from cart`);
   }
 
   if (items.length === 0) {
@@ -50,8 +56,9 @@ export function CartPage() {
               </button>
               <span className="w-8 text-center text-sm">{quantity}</span>
               <button
-                onClick={() => updateQuantity(product.id, quantity + 1)}
-                className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
+                onClick={() => updateQuantity(product.id, Math.min(product.stock, quantity + 1))}
+                disabled={quantity >= product.stock}
+                className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 +
               </button>
@@ -62,7 +69,7 @@ export function CartPage() {
             </p>
 
             <button
-              onClick={() => removeItem(product.id)}
+              onClick={() => handleRemove(product.id, product.name)}
               className="text-sm text-neutral-400 hover:text-neutral-700"
             >
               Remove

@@ -15,7 +15,16 @@ export const authApi = apiSlice.injectEndpoints({
       query: () => ({ url: "/auth/me" }),
       transformResponse: (response) => response.user,
     }),
+    logout: builder.mutation({
+      query: (refreshToken) => ({ url: "/auth/logout", method: "post", data: { refreshToken } }),
+    }),
   }),
 });
 
-export const { useRequestOtpMutation, useVerifyOtpMutation, useAdminLoginMutation, useFetchMeQuery } = authApi;
+export const {
+  useRequestOtpMutation,
+  useVerifyOtpMutation,
+  useAdminLoginMutation,
+  useFetchMeQuery,
+  useLogoutMutation,
+} = authApi;

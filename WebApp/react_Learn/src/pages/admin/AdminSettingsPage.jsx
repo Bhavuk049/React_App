@@ -6,9 +6,9 @@ import { INDIAN_STATES } from "../../utils/indianStates.js";
 import { PhoneInput } from "../../components/PhoneInput.jsx";
 import { FieldError } from "../../components/FieldError.jsx";
 import { getFieldErrors } from "../../utils/formErrors.js";
-import { Icon, SectionHeading } from "../../components/Icon.jsx";
+import { Icon, SectionHeading, SolidIcon } from "../../components/Icon.jsx";
 import { RichTextEditor } from "../../components/RichTextEditor.jsx";
-import { ICON_PATHS } from "../../utils/iconPaths.js";
+import { ICON_PATHS, BRAND_ICON_PATHS } from "../../utils/iconPaths.js";
 
 const emptyForm = {
   supportPhone: "",
@@ -21,7 +21,34 @@ const emptyForm = {
   postalCode: "",
   promoBarEnabled: true,
   promoBarMessages: [],
+  facebookUrl: "",
+  instagramUrl: "",
+  youtubeUrl: "",
 };
+
+const SOCIAL_FIELDS = [
+  {
+    key: "facebookUrl",
+    label: "Facebook page URL",
+    placeholder: "https://facebook.com/youshop",
+    icon: BRAND_ICON_PATHS.facebook,
+    badgeClassName: "bg-[#1877F2] text-white",
+  },
+  {
+    key: "instagramUrl",
+    label: "Instagram profile URL",
+    placeholder: "https://instagram.com/youshop",
+    icon: BRAND_ICON_PATHS.instagram,
+    badgeClassName: "bg-gradient-to-br from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] text-white",
+  },
+  {
+    key: "youtubeUrl",
+    label: "YouTube channel URL",
+    placeholder: "https://youtube.com/@youshop",
+    icon: BRAND_ICON_PATHS.youtube,
+    badgeClassName: "bg-[#FF0000] text-white",
+  },
+];
 
 export function AdminSettingsPage() {
   const { data: settings, isLoading: loading } = useGetSettingsQuery();
@@ -57,6 +84,9 @@ export function AdminSettingsPage() {
       postalCode: settings.postalCode ?? "",
       promoBarEnabled: settings.promoBarEnabled ?? true,
       promoBarMessages: settings.promoBarMessages ?? [],
+      facebookUrl: settings.facebookUrl ?? "",
+      instagramUrl: settings.instagramUrl ?? "",
+      youtubeUrl: settings.youtubeUrl ?? "",
     });
   }
 
@@ -157,6 +187,9 @@ export function AdminSettingsPage() {
         postalCode: updated.postalCode ?? "",
         promoBarEnabled: updated.promoBarEnabled ?? true,
         promoBarMessages: updated.promoBarMessages ?? [],
+        facebookUrl: updated.facebookUrl ?? "",
+        instagramUrl: updated.instagramUrl ?? "",
+        youtubeUrl: updated.youtubeUrl ?? "",
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -365,6 +398,37 @@ export function AdminSettingsPage() {
               </p>
             )}
           </section>
+
+          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+            <SectionHeading icon={ICON_PATHS.share} iconClassName="bg-pink-50 text-pink-600">
+              Social media
+            </SectionHeading>
+            <p className="mt-1 text-sm text-neutral-500">
+              Link your Facebook, Instagram, and YouTube profiles. They'll show up as follow buttons in the storefront footer.
+            </p>
+            <div className="mt-4 space-y-4">
+              {SOCIAL_FIELDS.map(({ key, label, placeholder, icon, badgeClassName }) => (
+                <div key={key} className="flex items-start gap-3">
+                  <span className={`mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${badgeClassName}`}>
+                    <SolidIcon path={icon} className="h-4 w-4" />
+                  </span>
+                  <div className="flex-1">
+                    <label className="block text-sm font-medium text-neutral-700">{label}</label>
+                    <input
+                      type="url"
+                      value={form[key]}
+                      onChange={(e) => updateField(key, e.target.value)}
+                      placeholder={placeholder}
+                      className={`mt-1 w-full rounded-md border px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400 ${
+                        fieldErrors[key] ? "border-red-400" : "border-neutral-300"
+                      }`}
+                    />
+                    <FieldError message={fieldErrors[key]} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
 
         <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
@@ -411,6 +475,15 @@ export function AdminSettingsPage() {
               )}
               {!form.supportPhone && !form.supportEmail && addressLines.length === 0 && !cityLine && (
                 <p className="text-neutral-400">Nothing filled in yet.</p>
+              )}
+              {(form.facebookUrl || form.instagramUrl || form.youtubeUrl) && (
+                <div className="flex items-center gap-2 pt-2">
+                  {SOCIAL_FIELDS.filter(({ key }) => form[key]).map(({ key, icon, badgeClassName }) => (
+                    <span key={key} className={`flex h-7 w-7 items-center justify-center rounded-full ${badgeClassName}`}>
+                      <SolidIcon path={icon} className="h-3.5 w-3.5" />
+                    </span>
+                  ))}
+                </div>
               )}
             </div>
           </section>

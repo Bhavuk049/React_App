@@ -1,9 +1,10 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { signAccessToken, signRefreshToken } from "../utils/jwt.js";
+import { signAccessToken, verifyRefreshToken } from "../utils/jwt.js";
 import { createOtp, verifyOtp } from "../utils/otp.js";
 import { sendOtpEmail } from "../utils/mailer.js";
+import { hashToken, issueRefreshToken, rotateRefreshToken } from "../utils/refreshTokens.js";
 
 // Emails are normalized to lowercase everywhere so the same address can't create duplicate
 // accounts just by differing in case (e.g. "Foo@example.com" vs "foo@example.com").
@@ -21,6 +22,10 @@ const verifyOtpSchema = z.object({
 const adminLoginSchema = z.object({
   email: emailField,
   password: z.string().min(1),
+});
+
+const refreshTokenSchema = z.object({
+  refreshToken: z.string().min(1),
 });
 
 const OTP_FAILURE_MESSAGES = {
@@ -73,7 +78,7 @@ export async function verifyOtpCode(req, res) {
   }
 
   const accessToken = signAccessToken(user);
-  const refreshToken = signRefreshToken(user);
+  const refreshToken = await issueRefreshToken(user);
   res.json({ status: "authenticated", user: toPublicUser(user), accessToken, refreshToken });
 }
 
@@ -91,7 +96,7 @@ export async function adminLogin(req, res) {
   }
 
   const accessToken = signAccessToken(user);
-  const refreshToken = signRefreshToken(user);
+  const refreshToken = await issueRefreshToken(user);
   res.json({ user: toPublicUser(user), accessToken, refreshToken });
 }
 
@@ -104,4 +109,40 @@ export async function me(req, res) {
     return res.status(404).json({ error: "User not found" });
   }
   res.json({ user: toPublicUser(user) });
+}
+
+export async function refresh(req, res) {
+  const { refreshToken } = refreshTokenSchema.parse(req.body);
+
+  let payload;
+  try {
+    payload = verifyRefreshToken(refreshToken);
+  } catch {
+    return res.status(401).json({ error: "Invalid or expired refresh token" });
+  }
+
+  const stored = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(refreshToken) } });
+  if (!stored || stored.userId !== payload.sub || stored.revokedAt || stored.expiresAt < new Date()) {
+    return res.status(401).json({ error: "Invalid or expired refresh token" });
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: payload.sub } });
+  if (!user) {
+    return res.status(401).json({ error: "Invalid or expired refresh token" });
+  }
+
+  const accessToken = signAccessToken(user);
+  const newRefreshToken = await rotateRefreshToken(stored, user);
+  res.json({ accessToken, refreshToken: newRefreshToken });
+}
+
+export async function logout(req, res) {
+  const { refreshToken } = refreshTokenSchema.parse(req.body);
+
+  await prisma.refreshToken.updateMany({
+    where: { tokenHash: hashToken(refreshToken), revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+
+  res.status(204).send();
 }

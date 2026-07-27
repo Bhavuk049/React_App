@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import toast from "react-hot-toast";
 import { useGetProductQuery, useListProductsQuery } from "../store/api/productsApi.js";
 import { useGetSettingsQuery } from "../store/api/settingsApi.js";
 import { useCart } from "../hooks/useCart.js";
@@ -17,8 +18,6 @@ export function ProductDetailPage() {
   const { data: product, isError } = useGetProductQuery(slug);
   const { data: settings } = useGetSettingsQuery();
   const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
-  const [shared, setShared] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
 
   const { data: relatedData } = useListProductsQuery(
@@ -48,15 +47,22 @@ export function ProductDetailPage() {
 
   const hasDiscount = product.compareAtPrice && Number(product.compareAtPrice) > Number(product.price);
 
-  function handleAddToCart() {
-    addItem(product, quantity);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1500);
+  async function handleAddToCart() {
+    try {
+      await addItem(product, quantity);
+      toast.success(`Added ${product.name} to cart`);
+    } catch (err) {
+      toast.error(err?.data?.error ?? "Could not add this to your cart.");
+    }
   }
 
-  function handleBuyNow() {
-    addItem(product, quantity);
-    navigate("/checkout");
+  async function handleBuyNow() {
+    try {
+      await addItem(product, quantity);
+      navigate("/checkout");
+    } catch (err) {
+      toast.error(err?.data?.error ?? "Could not add this to your cart.");
+    }
   }
 
   async function handleShare() {
@@ -70,8 +76,7 @@ export function ProductDetailPage() {
       }
     }
     await navigator.clipboard.writeText(url);
-    setShared(true);
-    setTimeout(() => setShared(false), 1500);
+    toast.success("Link copied to clipboard");
   }
 
   return (
@@ -141,8 +146,9 @@ export function ProductDetailPage() {
                   </button>
                   <span className="w-8 text-center text-sm">{quantity}</span>
                   <button
-                    onClick={() => setQuantity((q) => q + 1)}
-                    className="px-3 py-2 text-neutral-600 hover:text-rose-600"
+                    onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
+                    disabled={quantity >= product.stock}
+                    className="px-3 py-2 text-neutral-600 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     +
                   </button>
@@ -154,7 +160,7 @@ export function ProductDetailPage() {
                   onClick={handleAddToCart}
                   className="w-full rounded-full border-2 border-neutral-900 px-6 py-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-900 hover:text-white"
                 >
-                  {added ? "Added!" : "Add to cart"}
+                  Add to cart
                 </button>
                 <button
                   onClick={handleBuyNow}
@@ -175,7 +181,7 @@ export function ProductDetailPage() {
             className="mt-6 flex items-center gap-1.5 text-sm text-neutral-500 hover:text-rose-600"
           >
             <Icon path={ICON_PATHS.share} className="h-4 w-4" />
-            {shared ? "Link copied!" : "Share"}
+            Share
           </button>
 
           {settings?.city && (

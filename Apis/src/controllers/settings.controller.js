@@ -15,6 +15,9 @@ const EMPTY_SETTINGS = {
   country: "India",
   promoBarEnabled: true,
   promoBarMessages: [],
+  facebookUrl: null,
+  instagramUrl: null,
+  youtubeUrl: null,
 };
 
 // GSTIN: 2-digit state code + 10-char PAN + 1-digit entity code + "Z" + 1 checksum char.
@@ -31,7 +34,20 @@ const settingsSchema = z.object({
   postalCode: z.string().regex(/^\d{6}$/, "PIN code must be 6 digits").optional().or(z.literal("")),
   promoBarEnabled: z.boolean().optional(),
   promoBarMessages: z.array(z.string().trim().min(1).max(200)).max(10).optional(),
+  facebookUrl: socialUrlField(/(^|\.)facebook\.com$/, "Enter a valid Facebook URL"),
+  instagramUrl: socialUrlField(/(^|\.)instagram\.com$/, "Enter a valid Instagram URL"),
+  youtubeUrl: socialUrlField(/(^|\.)(youtube\.com|youtu\.be)$/, "Enter a valid YouTube URL"),
 });
+
+function socialUrlField(hostPattern, message) {
+  return z
+    .string()
+    .trim()
+    .url(message)
+    .refine((url) => hostPattern.test(new URL(url).hostname), { message })
+    .optional()
+    .or(z.literal(""));
+}
 
 const NULLABLE_FIELDS = [
   "supportPhone",
@@ -42,6 +58,9 @@ const NULLABLE_FIELDS = [
   "city",
   "state",
   "postalCode",
+  "facebookUrl",
+  "instagramUrl",
+  "youtubeUrl",
 ];
 
 function normalizeEmptyStrings(data) {

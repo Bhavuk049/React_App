@@ -1,9 +1,30 @@
 import { Link } from "react-router-dom";
 import { useGetSettingsQuery } from "../store/api/settingsApi.js";
 import { useListLegalPagesQuery } from "../store/api/legalPagesApi.js";
-import { Icon } from "./Icon.jsx";
+import { Icon, SolidIcon } from "./Icon.jsx";
 import { WaveDivider } from "./WaveDivider.jsx";
-import { ICON_PATHS } from "../utils/iconPaths.js";
+import { ICON_PATHS, BRAND_ICON_PATHS } from "../utils/iconPaths.js";
+
+const SOCIAL_LINKS = [
+  {
+    key: "facebookUrl",
+    label: "Facebook",
+    icon: BRAND_ICON_PATHS.facebook,
+    className: "bg-[#1877F2] hover:bg-[#1360d6]",
+  },
+  {
+    key: "instagramUrl",
+    label: "Instagram",
+    icon: BRAND_ICON_PATHS.instagram,
+    className: "bg-gradient-to-br from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] hover:opacity-90",
+  },
+  {
+    key: "youtubeUrl",
+    label: "YouTube",
+    icon: BRAND_ICON_PATHS.youtube,
+    className: "bg-[#FF0000] hover:bg-[#d90000]",
+  },
+];
 
 export function Footer() {
   const { data: settings } = useGetSettingsQuery();
@@ -11,6 +32,7 @@ export function Footer() {
 
   const addressLines = [settings?.addressLine1, settings?.addressLine2].filter(Boolean);
   const cityLine = [settings?.city, settings?.state, settings?.postalCode].filter(Boolean).join(", ");
+  const socialLinks = SOCIAL_LINKS.filter(({ key }) => settings?.[key]);
 
   return (
     <footer className="relative overflow-hidden bg-gradient-to-b from-rose-100 to-rose-200 pt-8 sm:pt-12">
@@ -68,6 +90,27 @@ export function Footer() {
               </li>
             )}
           </ul>
+
+          {socialLinks.length > 0 && (
+            <div className="mt-5">
+              <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-rose-600">Follow us</h3>
+              <div className="mt-3 flex items-center gap-3">
+                {socialLinks.map(({ key, label, icon, className }) => (
+                  <a
+                    key={key}
+                    href={settings[key]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    title={label}
+                    className={`flex h-10 w-10 items-center justify-center rounded-full text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${className}`}
+                  >
+                    <SolidIcon path={icon} className="h-5 w-5" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
       <div className="border-t border-rose-300/50 py-4 text-center text-xs text-neutral-600">

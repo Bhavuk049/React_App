@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import { useAuth } from "../hooks/useAuth.js";
 
 export function LoginPage() {
@@ -11,12 +12,10 @@ export function LoginPage() {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [devCode, setDevCode] = useState("");
-  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   async function handleEmailSubmit(e) {
     e.preventDefault();
-    setError("");
     setSubmitting(true);
     try {
       const data = await requestOtp(email);
@@ -27,7 +26,7 @@ export function LoginPage() {
         setStep("otp");
       }
     } catch (err) {
-      setError(err.data?.error ?? "Something went wrong.");
+      toast.error(err.data?.error ?? "Something went wrong.");
     } finally {
       setSubmitting(false);
     }
@@ -35,13 +34,12 @@ export function LoginPage() {
 
   async function handleOtpSubmit(e) {
     e.preventDefault();
-    setError("");
     setSubmitting(true);
     try {
       const data = await verifyOtp(email, code);
       navigate(data.user.firstName ? "/" : "/account");
     } catch (err) {
-      setError(err.data?.error ?? "Invalid code.");
+      toast.error(err.data?.error ?? "Invalid code.");
     } finally {
       setSubmitting(false);
     }
@@ -49,52 +47,48 @@ export function LoginPage() {
 
   async function handlePasswordSubmit(e) {
     e.preventDefault();
-    setError("");
     setSubmitting(true);
     try {
       await adminLogin(email, password);
       navigate("/admin");
     } catch (err) {
-      setError(err.data?.error ?? "Invalid password.");
+      toast.error(err.data?.error ?? "Invalid password.");
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleDevAdminLogin() {
-    setError("");
     setSubmitting(true);
     try {
       await adminLogin("admin@uniqpick.com", "Admin@12345");
       navigate("/admin");
     } catch (err) {
-      setError(err.data?.error ?? "Dev admin login failed.");
+      toast.error(err.data?.error ?? "Dev admin login failed.");
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleDevCustomerLogin() {
-    setError("");
     setSubmitting(true);
     try {
       await requestOtp("manu@yopmail.com");
       const data = await verifyOtp("manu@yopmail.com", "123456");
       navigate(data.user.firstName ? "/" : "/account");
     } catch (err) {
-      setError(err.data?.error ?? "Dev customer login failed.");
+      toast.error(err.data?.error ?? "Dev customer login failed.");
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleResend() {
-    setError("");
     try {
       const data = await requestOtp(email);
       setDevCode(data.devCode ?? "");
     } catch (err) {
-      setError(err.data?.error ?? "Could not resend the code.");
+      toast.error(err.data?.error ?? "Could not resend the code.");
     }
   }
 
@@ -124,8 +118,6 @@ export function LoginPage() {
               className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
             />
           </div>
-
-          {error && <p className="text-sm text-red-600">{error}</p>}
 
           <button
             type="submit"
@@ -189,8 +181,6 @@ export function LoginPage() {
             </p>
           )}
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
-
           <button
             type="submit"
             disabled={submitting}
@@ -223,8 +213,6 @@ export function LoginPage() {
               className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
             />
           </div>
-
-          {error && <p className="text-sm text-red-600">{error}</p>}
 
           <button
             type="submit"
