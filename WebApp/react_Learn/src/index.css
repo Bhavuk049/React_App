@@ -5,6 +5,13 @@
   --color-cream: #f9f4ea;
 }
 
+body {
+  background-color: var(--color-cream);
+  background-image: url("/doodle-bg.png");
+  background-repeat: repeat;
+  background-size: 480px auto;
+}
+
 @keyframes promo-fade {
   from {
     opacity: 0;

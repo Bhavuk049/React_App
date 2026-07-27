@@ -35,7 +35,7 @@ export function Footer() {
   const socialLinks = SOCIAL_LINKS.filter(({ key }) => settings?.[key]);
 
   return (
-    <footer className="relative overflow-hidden bg-gradient-to-b from-rose-100 to-rose-200 pt-8 sm:pt-12">
+    <footer className="relative overflow-hidden bg-gradient-to-b from-rose-100 to-rose-200 pt-4 sm:pt-6">
       <WaveDivider color="#f9f4ea" />
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:grid-cols-3 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start gap-2">
