@@ -1,4 +1,4 @@
-import { paymentMethodLabel } from "../utils/paymentMethods.js";
+import { paymentMethodLabel, splitPaymentSummary } from "../utils/paymentMethods.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
 
@@ -50,7 +50,9 @@ export function InvoiceDocument({ order, settings, customer }) {
           <p className="text-neutral-600">
             {new Date(order.createdAt).toLocaleDateString("en-IN", { dateStyle: "long" })}
           </p>
-          <p className="text-neutral-600">Payment: {paymentMethodLabel(order.paymentMethod)}</p>
+          <p className="text-neutral-600">
+            Payment: {order.splitPayments?.length ? splitPaymentSummary(order.splitPayments) : paymentMethodLabel(order.paymentMethod)}
+          </p>
           <p className="text-neutral-600">{order.isPaid ? "Paid" : "Payment pending"}</p>
         </div>
       </div>

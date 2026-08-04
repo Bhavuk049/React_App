@@ -144,7 +144,17 @@ const posSaleSchema = z
         }),
       )
       .optional(),
-    paymentMethod: z.enum(["CASH", "UPI", "UPI_PERSONAL", "CARD"]),
+    paymentMethod: z.enum(["CASH", "UPI", "UPI_PERSONAL", "CARD", "SPLIT"]),
+    splitPayments: z
+      .array(
+        z.object({
+          method: z.enum(["CASH", "UPI", "UPI_PERSONAL", "CARD"]),
+          amount: z.coerce.number().positive(),
+        }),
+      )
+      .min(2)
+      .max(4)
+      .optional(),
     customerId: z.string().uuid().optional(),
     guestName: z.string().trim().max(100).optional(),
     guestPhone: z.string().regex(/^\d{10}$/, "Enter a 10-digit phone number").optional().or(z.literal("")),
@@ -155,7 +165,17 @@ const posSaleSchema = z
   .refine((data) => !data.discountType || data.discountType !== "PERCENTAGE" || (data.discountValue ?? 0) <= 100, {
     message: "Percentage discount can't exceed 100%",
     path: ["discountValue"],
-  });
+  })
+  .refine((data) => data.paymentMethod !== "SPLIT" || (data.splitPayments?.length ?? 0) >= 2, {
+    message: "Add at least two payment methods to split the payment",
+    path: ["splitPayments"],
+  })
+  .refine(
+    (data) =>
+      data.paymentMethod !== "SPLIT" ||
+      new Set(data.splitPayments?.map((s) => s.method)).size === data.splitPayments?.length,
+    { message: "Each split payment must use a different method", path: ["splitPayments"] },
+  );
 
 export async function createPosSale(req, res) {
   const data = posSaleSchema.parse(req.body);
@@ -199,6 +219,13 @@ export async function createPosSale(req, res) {
   const roundOffAmount = Math.round((data.roundOffAmount ?? 0) * 100) / 100;
   const total = Math.round((subtotal - discountAmount + roundOffAmount) * 100) / 100;
 
+  if (data.paymentMethod === "SPLIT") {
+    const splitTotal = Math.round(data.splitPayments.reduce((sum, s) => sum + s.amount, 0) * 100) / 100;
+    if (Math.abs(splitTotal - total) > 0.01) {
+      return res.status(400).json({ error: "Split payment amounts must add up to the order total." });
+    }
+  }
+
   const order = await prisma.$transaction(async (tx) => {
     const created = await tx.order.create({
       data: {
@@ -207,6 +234,7 @@ export async function createPosSale(req, res) {
         guestName: data.customerId ? null : data.guestName || null,
         guestPhone: data.customerId ? null : data.guestPhone || null,
         paymentMethod: data.paymentMethod,
+        splitPayments: data.paymentMethod === "SPLIT" ? data.splitPayments : undefined,
         isPaid: true,
         status: "DELIVERED",
         subtotal,

@@ -7,7 +7,7 @@ import {
   useAdminUpdateOrderTrackingMutation,
 } from "../../store/api/ordersApi.js";
 import { ConfirmModal } from "../../components/ConfirmModal.jsx";
-import { paymentMethodLabel } from "../../utils/paymentMethods.js";
+import { paymentMethodLabel, splitPaymentSummary } from "../../utils/paymentMethods.js";
 import { resolveImageUrl } from "../../utils/images.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
@@ -400,7 +400,9 @@ export function AdminOrderDetailPage() {
           </div>
           <div className="flex justify-between text-neutral-500">
             <span>Payment method</span>
-            <span className="font-medium text-neutral-700">{paymentMethodLabel(order.paymentMethod)}</span>
+            <span className="font-medium text-neutral-700">
+              {order.splitPayments?.length ? splitPaymentSummary(order.splitPayments) : paymentMethodLabel(order.paymentMethod)}
+            </span>
           </div>
         </div>
       </section>

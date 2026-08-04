@@ -61,6 +61,7 @@ enum PaymentMethod {
   UPI_PERSONAL
   CARD
   CASH
+  SPLIT
 }
 
 enum OrderChannel {
@@ -229,6 +230,7 @@ model Order {
   contactPhone    String?
   status          OrderStatus    @default(PENDING)
   paymentMethod   PaymentMethod
+  splitPayments   Json?          // when paymentMethod is SPLIT: [{ method: "CASH", amount: 120 }, ...]
   isPaid          Boolean        @default(false)
   subtotal        Decimal        @db.Decimal(10, 2)
   discountType    DiscountType?

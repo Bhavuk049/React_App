@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAdminListOrdersQuery } from "../../store/api/ordersApi.js";
-import { paymentMethodLabel } from "../../utils/paymentMethods.js";
+import { paymentMethodLabel, splitPaymentSummary } from "../../utils/paymentMethods.js";
 import { DATE_RANGE_PRESETS, getPresetDateRange } from "../../utils/dateRanges.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
@@ -249,7 +249,7 @@ export function AdminSalesPage() {
                   </td>
                   <td className="px-4 py-3 font-medium text-neutral-900">{currency.format(order.total)}</td>
                   <td className="px-4 py-3 text-neutral-500">
-                    {paymentMethodLabel(order.paymentMethod)}{" "}
+                    {order.splitPayments?.length ? splitPaymentSummary(order.splitPayments) : paymentMethodLabel(order.paymentMethod)}{" "}
                     <span className={order.isPaid ? "text-green-600" : "text-neutral-400"}>
                       ({order.isPaid ? "Paid" : "Unpaid"})
                     </span>

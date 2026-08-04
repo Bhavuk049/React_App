@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useListMyOrdersQuery } from "../store/api/ordersApi.js";
-import { paymentMethodLabel } from "../utils/paymentMethods.js";
+import { paymentMethodLabel, splitPaymentSummary } from "../utils/paymentMethods.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
@@ -58,7 +58,8 @@ export function OrdersPage() {
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3 text-sm">
                 <p className="text-neutral-500">
-                  {totalUnits} unit{totalUnits === 1 ? "" : "s"} · {paymentMethodLabel(order.paymentMethod)} ·{" "}
+                  {totalUnits} unit{totalUnits === 1 ? "" : "s"} ·{" "}
+                  {order.splitPayments?.length ? splitPaymentSummary(order.splitPayments) : paymentMethodLabel(order.paymentMethod)} ·{" "}
                   <span className={order.isPaid ? "text-green-600" : "text-amber-600"}>
                     {order.isPaid ? "Paid" : "Unpaid"}
                   </span>

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useGetMyOrderQuery } from "../store/api/ordersApi.js";
-import { paymentMethodLabel } from "../utils/paymentMethods.js";
+import { paymentMethodLabel, splitPaymentSummary } from "../utils/paymentMethods.js";
 import { resolveImageUrl } from "../utils/images.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
@@ -127,7 +127,9 @@ export function OrderDetailPage() {
           </div>
           <div className="flex justify-between text-neutral-500">
             <span>Payment method</span>
-            <span className="font-medium text-neutral-700">{paymentMethodLabel(order.paymentMethod)}</span>
+            <span className="font-medium text-neutral-700">
+              {order.splitPayments?.length ? splitPaymentSummary(order.splitPayments) : paymentMethodLabel(order.paymentMethod)}
+            </span>
           </div>
           <div className="flex justify-between text-neutral-500">
             <span>Payment status</span>

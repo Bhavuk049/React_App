@@ -6,7 +6,7 @@ import { useAdminListUsersQuery } from "../../store/api/usersApi.js";
 import { useCreatePosSaleMutation } from "../../store/api/ordersApi.js";
 import { resolveImageUrl } from "../../utils/images.js";
 import { PhoneInput } from "../../components/PhoneInput.jsx";
-import { paymentMethodLabel } from "../../utils/paymentMethods.js";
+import { paymentMethodLabel, splitPaymentSummary } from "../../utils/paymentMethods.js";
 import { Icon, SectionHeading } from "../../components/Icon.jsx";
 import { ICON_PATHS } from "../../utils/iconPaths.js";
 
@@ -47,6 +47,12 @@ export function AdminPosPage() {
   const [guestPhone, setGuestPhone] = useState("");
 
   const [paymentMethod, setPaymentMethod] = useState("CASH");
+  const [splitEnabled, setSplitEnabled] = useState(false);
+  const [splitMethodA, setSplitMethodA] = useState("CASH");
+  const [splitMethodB, setSplitMethodB] = useState("UPI");
+  const [splitLastEdited, setSplitLastEdited] = useState("A"); // "A" | "B" — the field the admin is driving
+  const [splitRawA, setSplitRawA] = useState("");
+  const [splitRawB, setSplitRawB] = useState("");
   const [charges, setCharges] = useState([]); // [{ id, name, amount, gstRate }] custom cart charges
   const [showDiscount, setShowDiscount] = useState(false);
   const [discountType, setDiscountType] = useState("FIXED"); // "FIXED" | "PERCENTAGE"
@@ -100,6 +106,40 @@ export function AdminPosPage() {
   const roundOffAmount = showRoundOff ? (roundOffDirection === "SUBTRACT" ? -parsedRoundOffValue : parsedRoundOffValue) : 0;
 
   const totalPrice = subtotal - discountAmount + roundOffAmount;
+
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const clampToTotal = (n) => Math.min(Math.max(n, 0), Math.max(round2(totalPrice), 0));
+  // Whichever field the admin last typed into drives the amount; the other one always
+  // mirrors the remaining balance, so a split never has to be an even half-and-half.
+  const splitAmountA =
+    splitLastEdited === "A" ? clampToTotal(round2(Number(splitRawA) || 0)) : round2(totalPrice - clampToTotal(round2(Number(splitRawB) || 0)));
+  const splitAmountB = round2(totalPrice - splitAmountA);
+
+  function toggleSplitPayment() {
+    setSplitEnabled((prev) => {
+      const next = !prev;
+      if (next) {
+        setSplitLastEdited("A");
+        setSplitRawA(String(round2(totalPrice / 2)));
+        setSplitRawB("");
+      }
+      return next;
+    });
+  }
+
+  function handleSplitMethodAChange(value) {
+    setSplitMethodA(value);
+    if (value === splitMethodB) {
+      setSplitMethodB(PAYMENT_METHODS.find((m) => m.value !== value)?.value ?? splitMethodB);
+    }
+  }
+
+  function handleSplitMethodBChange(value) {
+    setSplitMethodB(value);
+    if (value === splitMethodA) {
+      setSplitMethodA(PAYMENT_METHODS.find((m) => m.value !== value)?.value ?? splitMethodA);
+    }
+  }
 
   function addToCart(product) {
     setCart((prev) => {
@@ -159,6 +199,12 @@ export function AdminPosPage() {
     setGuestName("");
     setGuestPhone("");
     setPaymentMethod("CASH");
+    setSplitEnabled(false);
+    setSplitMethodA("CASH");
+    setSplitMethodB("UPI");
+    setSplitLastEdited("A");
+    setSplitRawA("");
+    setSplitRawB("");
     setShowDiscount(false);
     setDiscountType("FIXED");
     setDiscountValue("");
@@ -175,6 +221,10 @@ export function AdminPosPage() {
       setError("Add at least one product to the sale.");
       return;
     }
+    if (splitEnabled && (splitAmountA <= 0 || splitAmountB <= 0)) {
+      setError("Enter an amount greater than zero for both split payment methods.");
+      return;
+    }
     setSubmitting(true);
     try {
       const validCharges = charges
@@ -187,7 +237,15 @@ export function AdminPosPage() {
 
       const sale = await createPosSale({
         items: cart.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
-        paymentMethod,
+        paymentMethod: splitEnabled ? "SPLIT" : paymentMethod,
+        ...(splitEnabled
+          ? {
+              splitPayments: [
+                { method: splitMethodA, amount: splitAmountA },
+                { method: splitMethodB, amount: splitAmountB },
+              ],
+            }
+          : {}),
         ...(validCharges.length > 0 ? { charges: validCharges } : {}),
         ...(discountAmount > 0 ? { discountType, discountValue: parsedDiscountValue } : {}),
         ...(showRoundOff && parsedRoundOffValue > 0 ? { roundOffAmount } : {}),
@@ -212,7 +270,9 @@ export function AdminPosPage() {
         <h1 className="mt-6 text-2xl font-semibold text-neutral-900">Sale complete!</h1>
         <p className="mt-2 text-sm text-neutral-500">
           #{completedSale.id.slice(0, 8).toUpperCase()} — {currency.format(completedSale.total)} —{" "}
-          {paymentMethodLabel(completedSale.paymentMethod)}
+          {completedSale.splitPayments?.length
+            ? splitPaymentSummary(completedSale.splitPayments)
+            : paymentMethodLabel(completedSale.paymentMethod)}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
@@ -506,24 +566,102 @@ export function AdminPosPage() {
           </section>
 
           <section className="rounded-lg border border-neutral-200 bg-white p-4">
-            <SectionHeading icon={ICON_PATHS.card}>Payment method</SectionHeading>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {PAYMENT_METHODS.map((method) => (
-                <button
-                  key={method.value}
-                  type="button"
-                  onClick={() => setPaymentMethod(method.value)}
-                  className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium ${
-                    paymentMethod === method.value
-                      ? "border-indigo-600 bg-indigo-600 text-white"
-                      : "border-neutral-200 text-neutral-600 hover:border-indigo-300 hover:bg-indigo-50"
-                  }`}
-                >
-                  <Icon path={method.icon} className="h-4 w-4" />
-                  {method.label}
-                </button>
-              ))}
+            <div className="flex items-center justify-between">
+              <SectionHeading icon={ICON_PATHS.card}>Payment method</SectionHeading>
+              <button
+                type="button"
+                onClick={toggleSplitPayment}
+                className={`text-xs font-medium ${
+                  splitEnabled ? "text-indigo-600" : "text-neutral-400 hover:text-indigo-600"
+                }`}
+              >
+                {splitEnabled ? "Use single method" : "Split payment"}
+              </button>
             </div>
+
+            {splitEnabled ? (
+              <div className="mt-2 space-y-2">
+                <div className="flex items-center gap-2">
+                  <select
+                    value={splitMethodA}
+                    onChange={(e) => handleSplitMethodAChange(e.target.value)}
+                    className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
+                  >
+                    {PAYMENT_METHODS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="relative flex-1">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-neutral-400">
+                      ₹
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={splitLastEdited === "A" ? splitRawA : splitAmountA}
+                      onChange={(e) => {
+                        setSplitLastEdited("A");
+                        setSplitRawA(e.target.value);
+                      }}
+                      className="w-full rounded-md border border-neutral-300 py-2 pl-7 pr-3 text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={splitMethodB}
+                    onChange={(e) => handleSplitMethodBChange(e.target.value)}
+                    className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
+                  >
+                    {PAYMENT_METHODS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="relative flex-1">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-neutral-400">
+                      ₹
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={splitLastEdited === "B" ? splitRawB : splitAmountB}
+                      onChange={(e) => {
+                        setSplitLastEdited("B");
+                        setSplitRawB(e.target.value);
+                      }}
+                      className="w-full rounded-md border border-neutral-300 py-2 pl-7 pr-3 text-sm"
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-neutral-400">
+                  Editing one amount fills the other with the remaining balance — it doesn't have to be a 50/50 split.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {PAYMENT_METHODS.map((method) => (
+                  <button
+                    key={method.value}
+                    type="button"
+                    onClick={() => setPaymentMethod(method.value)}
+                    className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium ${
+                      paymentMethod === method.value
+                        ? "border-indigo-600 bg-indigo-600 text-white"
+                        : "border-neutral-200 text-neutral-600 hover:border-indigo-300 hover:bg-indigo-50"
+                    }`}
+                  >
+                    <Icon path={method.icon} className="h-4 w-4" />
+                    {method.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
 
           {(!showDiscount || !showRoundOff) && (
