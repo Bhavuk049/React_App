@@ -140,6 +140,7 @@ model Address {
   country    String   @default("India")
   phone      String
   isDefault  Boolean  @default(false)
+  isDeleted  Boolean  @default(false)
   createdAt  DateTime @default(now())
 
   orders Order[]
@@ -154,6 +155,7 @@ model Category {
   description String?
   imageUrl    String?
   isActive    Boolean  @default(false)
+  isDeleted   Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -174,10 +176,14 @@ model Product {
   stock          Int      @default(0)
   images         String[]
   barcode        String?  @unique
+  hsnCode        String?
   gstRate        Decimal  @default(0) @db.Decimal(5, 2)
   gstInclusive   Boolean  @default(true)
   isActive       Boolean  @default(false)
   isFeatured     Boolean  @default(false)
+  isDeleted      Boolean  @default(false)
+  lowStockAlertQty Int?
+  discountPercent  Decimal? @default(0) @db.Decimal(5, 2)
   categoryId     String
   category       Category @relation(fields: [categoryId], references: [id])
   createdAt      DateTime @default(now())
@@ -263,6 +269,7 @@ model Coupon {
   minOrderAmount Decimal?     @db.Decimal(10, 2)
   expiresAt      DateTime?
   isActive       Boolean      @default(true)
+  isDeleted      Boolean      @default(false)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 

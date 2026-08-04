@@ -33,9 +33,11 @@ export const usersApi = apiSlice.injectEndpoints({
       invalidatesTags: [{ type: "Address", id: "LIST" }],
     }),
     adminListUsers: builder.query({
-      query: () => ({ url: "/users/admin" }),
-      transformResponse: (response) => response.users,
-      providesTags: (result = []) => [...result.map((u) => ({ type: "User", id: u.id })), { type: "User", id: "LIST" }],
+      query: (params = {}) => ({ url: "/users/admin", params }),
+      providesTags: (result) => [
+        ...(result?.users ?? []).map((u) => ({ type: "User", id: u.id })),
+        { type: "User", id: "LIST" },
+      ],
     }),
     adminGetUser: builder.query({
       query: (id) => ({ url: `/users/admin/${id}` }),

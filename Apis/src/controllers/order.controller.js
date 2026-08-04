@@ -36,13 +36,13 @@ export async function createOrder(req, res) {
 
   if (deliveryMethod === "HOME_DELIVERY") {
     const address = await prisma.address.findUnique({ where: { id: addressId } });
-    if (!address || address.userId !== req.user.sub) {
+    if (!address || address.userId !== req.user.sub || address.isDeleted) {
       return res.status(404).json({ error: "Address not found" });
     }
   }
 
   const products = await prisma.product.findMany({
-    where: { id: { in: items.map((item) => item.productId) } },
+    where: { id: { in: items.map((item) => item.productId) }, isDeleted: false },
   });
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -188,7 +188,7 @@ export async function createPosSale(req, res) {
   }
 
   const products = await prisma.product.findMany({
-    where: { id: { in: data.items.map((item) => item.productId) } },
+    where: { id: { in: data.items.map((item) => item.productId) }, isDeleted: false },
   });
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -498,7 +498,7 @@ export async function adminDashboardStats(req, res) {
       where: { createdAt: { gte: chartMonthStart, lt: chartMonthEnd } },
       select: { total: true, createdAt: true },
     }),
-    prisma.product.findMany({ select: { stock: true, price: true } }),
+    prisma.product.findMany({ where: { isDeleted: false }, select: { stock: true, price: true } }),
   ]);
 
   const totalStockValue = products.reduce((sum, product) => sum + product.stock * Number(product.price), 0);

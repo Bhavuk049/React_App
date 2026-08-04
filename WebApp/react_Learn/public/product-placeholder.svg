@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff1f2"/>
+      <stop offset="100%" stop-color="#ffe4e6"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="200" height="200" fill="url(#bg)"/>
+
+  <!-- sparkles -->
+  <path d="M46 52 L49 59 L56 62 L49 65 L46 72 L43 65 L36 62 L43 59 Z" fill="#fbbf24"/>
+  <path d="M156 132 L158 137 L163 139 L158 141 L156 146 L154 141 L149 139 L154 137 Z" fill="#fda4af"/>
+  <circle cx="150" cy="58" r="4" fill="#fda4af"/>
+
+  <!-- gift box -->
+  <rect x="55" y="98" width="90" height="72" rx="7" fill="#fecdd3" stroke="#fb7185" stroke-width="2"/>
+  <rect x="44" y="76" width="112" height="28" rx="8" fill="#fda4af" stroke="#fb7185" stroke-width="2"/>
+  <rect x="92" y="76" width="16" height="94" fill="#f43f5e"/>
+  <rect x="44" y="84" width="112" height="12" fill="#f43f5e"/>
+
+  <!-- bow -->
+  <path d="M100 76 C88 76 78 66 82 56 C86 48 96 50 100 62 C104 50 114 48 118 56 C122 66 112 76 100 76 Z"
+    fill="#f43f5e" stroke="#e11d48" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="100" cy="70" r="6" fill="#e11d48"/>
+
+  <!-- cute face on the box -->
+  <circle cx="76" cy="132" r="3.2" fill="#9f1239"/>
+  <circle cx="124" cy="132" r="3.2" fill="#9f1239"/>
+  <path d="M88 144 Q100 152 112 144" fill="none" stroke="#9f1239" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="70" cy="140" r="4.5" fill="#fb7185" opacity="0.6"/>
+  <circle cx="130" cy="140" r="4.5" fill="#fb7185" opacity="0.6"/>
+</svg>

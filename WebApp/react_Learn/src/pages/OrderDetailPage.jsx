@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useGetMyOrderQuery } from "../store/api/ordersApi.js";
 import { paymentMethodLabel, splitPaymentSummary } from "../utils/paymentMethods.js";
-import { resolveImageUrl } from "../utils/images.js";
+import { resolveImageUrl, handleImageError } from "../utils/images.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
@@ -73,6 +73,7 @@ export function OrderDetailPage() {
                 {item.productId ? (
                   <img
                     src={resolveImageUrl(item.product?.images?.[0])}
+                    onError={handleImageError}
                     alt={item.name}
                     className="h-full w-full object-cover"
                   />

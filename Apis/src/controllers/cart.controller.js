@@ -25,7 +25,7 @@ export async function addToCart(req, res) {
   const { productId, quantity } = addToCartSchema.parse(req.body);
 
   const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product || !product.isActive) {
+  if (!product || !product.isActive || product.isDeleted) {
     return res.status(404).json({ error: "Product not found" });
   }
 
@@ -51,7 +51,7 @@ export async function updateCartItem(req, res) {
   const { quantity } = updateCartItemSchema.parse(req.body);
 
   const product = await prisma.product.findUnique({ where: { id: req.params.productId } });
-  if (!product) {
+  if (!product || product.isDeleted) {
     return res.status(404).json({ error: "Product not found" });
   }
 

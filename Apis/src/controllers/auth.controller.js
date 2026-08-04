@@ -103,7 +103,7 @@ export async function adminLogin(req, res) {
 export async function me(req, res) {
   const user = await prisma.user.findUnique({
     where: { id: req.user.sub },
-    include: { addresses: true },
+    include: { addresses: { where: { isDeleted: false } } },
   });
   if (!user) {
     return res.status(404).json({ error: "User not found" });

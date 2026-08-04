@@ -30,6 +30,28 @@ export const uploadProductImages = multer({
   limits: { fileSize: 10 * 1024 * 1024, files: 5 },
 }).array("images", 5);
 
+const SPREADSHEET_MIME_TYPES = new Set([
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+  "application/octet-stream", // some browsers/OSes send this for .xlsx
+]);
+
+function spreadsheetFileFilter(req, file, cb) {
+  const hasXlsxExtension = file.originalname.toLowerCase().endsWith(".xlsx");
+  if (!hasXlsxExtension || !SPREADSHEET_MIME_TYPES.has(file.mimetype)) {
+    const error = new Error("Only .xlsx spreadsheet files are allowed");
+    error.status = 400;
+    return cb(error);
+  }
+  cb(null, true);
+}
+
+export const uploadProductSheet = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: spreadsheetFileFilter,
+  limits: { fileSize: 20 * 1024 * 1024, files: 1 },
+}).single("file");
+
 // Runs after uploadProductImages: shrinks + re-encodes each uploaded image to
 // keep visual quality while cutting file size, so more images fit on disk.
 export async function processProductImages(req, res, next) {

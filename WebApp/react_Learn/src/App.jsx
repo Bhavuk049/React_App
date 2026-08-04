@@ -16,6 +16,7 @@ import { OrderInvoicePage } from "./pages/OrderInvoicePage.jsx";
 import { LegalPagePage } from "./pages/LegalPagePage.jsx";
 import { AdminDashboard } from "./pages/admin/AdminDashboard.jsx";
 import { AdminProductsPage } from "./pages/admin/AdminProductsPage.jsx";
+import { AdminProductBulkPage } from "./pages/admin/AdminProductBulkPage.jsx";
 import { AdminProductDetailPage } from "./pages/admin/AdminProductDetailPage.jsx";
 import { AdminCategoriesPage } from "./pages/admin/AdminCategoriesPage.jsx";
 import { AdminCouponsPage } from "./pages/admin/AdminCouponsPage.jsx";
@@ -59,6 +60,7 @@ function App() {
         <Route element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="products" element={<AdminProductsPage />} />
+          <Route path="products/bulk" element={<AdminProductBulkPage />} />
           <Route path="products/:id" element={<AdminProductDetailPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
           <Route path="coupons" element={<AdminCouponsPage />} />

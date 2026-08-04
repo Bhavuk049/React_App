@@ -49,6 +49,14 @@ export const productsApi = apiSlice.injectEndpoints({
         { type: "Product", id: "LIST" },
       ],
     }),
+    bulkImportProducts: builder.mutation({
+      query: (formData) => ({ url: "/products/bulk-import", method: "post", data: formData }),
+      invalidatesTags: [{ type: "Product", id: "LIST" }],
+    }),
+    bulkUpdateProducts: builder.mutation({
+      query: (updates) => ({ url: "/products/bulk", method: "patch", data: { updates } }),
+      invalidatesTags: [{ type: "Product", id: "LIST" }],
+    }),
   }),
 });
 
@@ -61,4 +69,6 @@ export const {
   useUpdateProductMutation,
   useDeleteProductMutation,
   useUpdateStockMutation,
+  useBulkImportProductsMutation,
+  useBulkUpdateProductsMutation,
 } = productsApi;

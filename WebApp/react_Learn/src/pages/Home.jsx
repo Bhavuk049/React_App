@@ -3,7 +3,7 @@ import { useListProductsQuery } from "../store/api/productsApi.js";
 import { useListCategoriesQuery } from "../store/api/categoriesApi.js";
 import { useGetSettingsQuery } from "../store/api/settingsApi.js";
 import { ProductCard } from "../components/ProductCard.jsx";
-import { resolveImageUrl } from "../utils/images.js";
+import { resolveImageUrl, handleImageError } from "../utils/images.js";
 import { Icon } from "../components/Icon.jsx";
 import { ICON_PATHS } from "../utils/iconPaths.js";
 
@@ -14,6 +14,10 @@ const TILE_ACCENTS = [
   "from-violet-100 to-purple-50",
   "from-emerald-100 to-teal-50",
 ];
+
+// Paired with TILE_ACCENTS above (same index) so the category-name text stays
+// readable on these light pastel gradients instead of low-contrast white-on-white.
+const TILE_TEXT_ACCENTS = ["text-rose-700", "text-amber-700", "text-sky-700", "text-violet-700", "text-emerald-700"];
 
 export function Home() {
   const { data: featuredData, isLoading: featuredLoading } = useListProductsQuery({ featured: true, pageSize: 4 });
@@ -61,6 +65,7 @@ export function Home() {
                 <img
                   key={product.id}
                   src={resolveImageUrl(product.images?.[0])}
+                  onError={handleImageError}
                   alt={product.name}
                   className="absolute rounded-2xl border-4 border-white object-cover shadow-lg"
                   style={{
@@ -112,34 +117,35 @@ export function Home() {
       {categories.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <h2 className="font-display text-2xl font-semibold text-neutral-900">Shop by category</h2>
-          <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3">
+          <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
             {categories.map((c, index) => {
               const image = categoryImage(c);
               return (
-                <Link key={c.id} to={`/products?category=${c.slug}`} className="group text-center">
+                <Link key={c.id} to={`/products?category=${c.slug}`} className="group block">
                   <div
-                    className={`aspect-square overflow-hidden rounded-2xl bg-gradient-to-br ${
+                    className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br p-2 text-center shadow-sm transition-transform duration-200 group-hover:scale-[1.03] ${
                       TILE_ACCENTS[index % TILE_ACCENTS.length]
                     }`}
                   >
-                    {image ? (
-                      <img
-                        src={image}
-                        alt=""
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <span className="font-display text-4xl font-semibold text-white/70">
-                          {c.name.charAt(0)}
-                        </span>
-                      </div>
+                    {image && (
+                      <>
+                        <img
+                          src={image}
+                          onError={handleImageError}
+                          alt=""
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-black/35" />
+                      </>
                     )}
+                    <span
+                      className={`relative line-clamp-2 font-display text-xs font-semibold sm:text-sm ${
+                        image ? "text-white" : TILE_TEXT_ACCENTS[index % TILE_TEXT_ACCENTS.length]
+                      }`}
+                    >
+                      {c.name}
+                    </span>
                   </div>
-                  <p className="mt-3 flex items-center justify-center gap-1 text-sm font-medium text-neutral-900 group-hover:text-rose-600">
-                    {c.name}
-                    <Icon path={ICON_PATHS.arrowRight} className="h-3.5 w-3.5" />
-                  </p>
                 </Link>
               );
             })}

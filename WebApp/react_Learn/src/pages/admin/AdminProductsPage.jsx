@@ -8,32 +8,28 @@ import {
   useUpdateStockMutation,
 } from "../../store/api/productsApi.js";
 import { useAdminListCategoriesQuery } from "../../store/api/categoriesApi.js";
-import { resolveImageUrl } from "../../utils/images.js";
+import { resolveImageUrl, handleImageError } from "../../utils/images.js";
 import { ConfirmModal } from "../../components/ConfirmModal.jsx";
 import { StockAdjustModal } from "../../components/StockAdjustModal.jsx";
 import { RichTextEditor } from "../../components/RichTextEditor.jsx";
+import { PaginationControls } from "../../components/PaginationControls.jsx";
+import { SortableHeader } from "../../components/SortableHeader.jsx";
 import { Icon, SectionHeading } from "../../components/Icon.jsx";
 import { ICON_PATHS } from "../../utils/iconPaths.js";
+
+function stripHtml(html) {
+  return html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 const BarcodeScannerModal = lazy(() =>
   import("../../components/BarcodeScannerModal.jsx").then((m) => ({ default: m.BarcodeScannerModal })),
 );
 
 const MAX_PRODUCT_IMAGES = 5;
-
-function SortableHeader({ label, sortKeyName, activeSortKey, sortDirection, onSort }) {
-  const isActive = activeSortKey === sortKeyName;
-  return (
-    <th className="px-4 py-3 font-medium">
-      <button onClick={() => onSort(sortKeyName)} className="inline-flex items-center gap-1 hover:text-indigo-700">
-        {label}
-        <span className={`w-3 shrink-0 text-center text-[10px] ${isActive ? "text-indigo-600" : "invisible"}`}>
-          {sortDirection === "asc" ? "▲" : "▼"}
-        </span>
-      </button>
-    </th>
-  );
-}
+const EMPTY_CATEGORIES = [];
 
 const emptyForm = {
   name: "",
@@ -55,14 +51,46 @@ const fieldClass =
   "mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400";
 const labelClass = "block text-sm font-medium text-neutral-700";
 
+const DEFAULT_PAGINATION = { page: 1, pageSize: 10, total: 0, totalPages: 1 };
+
 export function AdminProductsPage() {
   const [categoryFilter, setCategoryFilter] = useState("");
-  const { data: categories = [] } = useAdminListCategoriesQuery();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDirection, setSortDirection] = useState("asc");
+  const { data: categoriesData } = useAdminListCategoriesQuery({ pageSize: "all" });
+  const categories = categoriesData?.categories ?? EMPTY_CATEGORIES;
   const { data: productsData } = useAdminListProductsQuery({
-    pageSize: 100,
+    page,
+    pageSize,
+    sortDirection,
+    ...(sortKey ? { sortKey } : {}),
     ...(categoryFilter ? { category: categoryFilter } : {}),
   });
   const products = productsData?.products ?? [];
+  const pagination = productsData?.pagination ?? DEFAULT_PAGINATION;
+
+  function handleCategoryFilterChange(value) {
+    setCategoryFilter(value);
+    setPage(1);
+  }
+
+  function handlePageSizeChange(value) {
+    setPageSize(value);
+    setPage(1);
+  }
+
+  function toggleSort(key) {
+    if (sortKey === key) {
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDirection("asc");
+    }
+    setPage(1);
+  }
+
   const [createProduct] = useCreateProductMutation();
   const [updateProduct] = useUpdateProductMutation();
   const [deleteProduct] = useDeleteProductMutation();
@@ -78,50 +106,12 @@ export function AdminProductsPage() {
   const [pendingToggle, setPendingToggle] = useState(null);
   const [pendingStockProduct, setPendingStockProduct] = useState(null);
   const [showScanner, setShowScanner] = useState(false);
-  const [sortKey, setSortKey] = useState(null);
-  const [sortDirection, setSortDirection] = useState("asc");
 
   useEffect(() => {
     const previewUrls = newImageFiles.map((file) => URL.createObjectURL(file));
     setNewImagePreviews(previewUrls);
     return () => previewUrls.forEach((url) => URL.revokeObjectURL(url));
   }, [newImageFiles]);
-
-  function toggleSort(key) {
-    if (sortKey === key) {
-      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortKey(key);
-      setSortDirection("asc");
-    }
-  }
-
-  function getSortValue(product, key) {
-    switch (key) {
-      case "name":
-        return product.name.toLowerCase();
-      case "category":
-        return product.category?.name?.toLowerCase() ?? "";
-      case "price":
-        return Number(product.price);
-      case "stock":
-        return product.stock;
-      case "status":
-        return product.isActive ? 1 : 0;
-      default:
-        return "";
-    }
-  }
-
-  const sortedProducts = sortKey
-    ? [...products].sort((a, b) => {
-        const valueA = getSortValue(a, sortKey);
-        const valueB = getSortValue(b, sortKey);
-        if (valueA < valueB) return sortDirection === "asc" ? -1 : 1;
-        if (valueA > valueB) return sortDirection === "asc" ? 1 : -1;
-        return 0;
-      })
-    : products;
 
   function startCreate() {
     setForm(emptyForm);
@@ -246,20 +236,29 @@ export function AdminProductsPage() {
           </span>
           <h1 className="text-xl font-semibold text-neutral-900">Products</h1>
         </div>
-        <button
-          onClick={startCreate}
-          className="flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-        >
-          <Icon path={ICON_PATHS.plus} className="h-4 w-4" />
-          Add product
-        </button>
+        <div className="flex gap-2">
+          <Link
+            to="/admin/products/bulk"
+            className="flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+          >
+            <Icon path={ICON_PATHS.upload} className="h-4 w-4" />
+            Bulk tools
+          </Link>
+          <button
+            onClick={startCreate}
+            className="flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            <Icon path={ICON_PATHS.plus} className="h-4 w-4" />
+            Add product
+          </button>
+        </div>
       </div>
 
       <div className="mt-6">
         <label className={labelClass}>Filter by category</label>
         <select
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
+          onChange={(e) => handleCategoryFilterChange(e.target.value)}
           className={`${fieldClass} max-w-xs`}
         >
           <option value="">All</option>
@@ -490,7 +489,12 @@ export function AdminProductsPage() {
                   <div className="mt-3 flex flex-wrap gap-3">
                     {existingImages.map((url, index) => (
                       <div key={url} className="relative h-20 w-20 overflow-hidden rounded-md border border-neutral-200">
-                        <img src={resolveImageUrl(url)} alt="" className="h-full w-full object-cover" />
+                        <img
+                          src={resolveImageUrl(url)}
+                          onError={handleImageError}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
                         <button
                           type="button"
                           onClick={() => removeExistingImage(index)}
@@ -567,6 +571,7 @@ export function AdminProductsPage() {
                 sortDirection={sortDirection}
                 onSort={toggleSort}
               />
+              <th className="px-4 py-3 font-medium">Description</th>
               <SortableHeader
                 label="Category"
                 sortKeyName="category"
@@ -599,12 +604,18 @@ export function AdminProductsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
-            {sortedProducts.map((p) => (
+            {products.map((p) => (
               <tr key={p.id} className="hover:bg-neutral-50/60">
                 <td className="px-4 py-3 font-medium text-neutral-900">
                   <Link to={`/admin/products/${p.id}`} className="hover:text-indigo-700 hover:underline">
                     {p.name}
                   </Link>
+                </td>
+                <td
+                  className="max-w-xs truncate px-4 py-3 text-neutral-500"
+                  title={p.description ? stripHtml(p.description) : ""}
+                >
+                  {(p.description ? stripHtml(p.description) : "") || <span className="text-neutral-300">—</span>}
                 </td>
                 <td className="px-4 py-3 text-neutral-500">{p.category?.name}</td>
                 <td className="px-4 py-3 text-neutral-500">
@@ -680,6 +691,12 @@ export function AdminProductsPage() {
             ))}
           </tbody>
         </table>
+        <PaginationControls
+          pageSize={pageSize}
+          pagination={pagination}
+          onPageChange={setPage}
+          onPageSizeChange={handlePageSizeChange}
+        />
       </div>
 
       <ConfirmModal

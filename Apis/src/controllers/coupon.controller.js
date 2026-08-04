@@ -33,12 +33,50 @@ function withPercentageCheck(schema) {
 const createCouponSchema = withPercentageCheck(couponBaseSchema);
 const updateCouponSchema = withPercentageCheck(couponBaseSchema.partial());
 
+const adminListCouponsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.union([z.coerce.number().int().min(1).max(500), z.literal("all")]).default(10),
+  sortKey: z.enum(["code", "discount", "minCart", "perUser", "usage", "expires", "status"]).default("code"),
+  sortDirection: z.enum(["asc", "desc"]).default("asc"),
+});
+
+// Unlike Category/User's relation counts, redemptions has no soft-delete filter to worry
+// about, so ordering by its unfiltered relation count is safe and matches what's displayed.
+const COUPON_SORT_ORDER_BY = {
+  code: (dir) => ({ code: dir }),
+  discount: (dir) => ({ discountValue: dir }),
+  minCart: (dir) => ({ minOrderAmount: dir }),
+  perUser: (dir) => ({ perUserLimit: dir }),
+  usage: (dir) => ({ redemptions: { _count: dir } }),
+  expires: (dir) => ({ expiresAt: dir }),
+  status: (dir) => ({ isActive: dir }),
+};
+
 export async function adminListCoupons(req, res) {
-  const coupons = await prisma.coupon.findMany({
-    orderBy: { createdAt: "desc" },
-    include: { _count: { select: { redemptions: true } } },
+  const { page, pageSize, sortKey, sortDirection } = adminListCouponsQuerySchema.parse(req.query);
+  const isAll = pageSize === "all";
+  const where = { isDeleted: false };
+  const orderBy = COUPON_SORT_ORDER_BY[sortKey](sortDirection);
+
+  const [coupons, total] = await Promise.all([
+    prisma.coupon.findMany({
+      where,
+      orderBy,
+      include: { _count: { select: { redemptions: true } } },
+      ...(isAll ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
+    }),
+    prisma.coupon.count({ where }),
+  ]);
+
+  res.json({
+    coupons,
+    pagination: {
+      page: isAll ? 1 : page,
+      pageSize: isAll ? total : pageSize,
+      total,
+      totalPages: isAll ? 1 : Math.max(1, Math.ceil(total / pageSize)),
+    },
   });
-  res.json({ coupons });
 }
 
 export async function adminGetCoupon(req, res) {
@@ -98,7 +136,8 @@ export async function deleteCoupon(req, res) {
     });
   }
 
-  await prisma.coupon.delete({ where: { id: req.params.id } });
+  // Soft delete only — keeps the row (and its code) around instead of removing it.
+  await prisma.coupon.update({ where: { id: req.params.id }, data: { isDeleted: true } });
   res.status(204).send();
 }
 
@@ -107,7 +146,7 @@ export async function deleteCoupon(req, res) {
 export async function resolveCoupon(tx, { code, userId, subtotal }) {
   const coupon = await tx.coupon.findUnique({ where: { code: code.trim().toUpperCase() } });
 
-  if (!coupon || !coupon.isActive) {
+  if (!coupon || coupon.isDeleted || !coupon.isActive) {
     return { ok: false, error: "Invalid or inactive coupon code." };
   }
   if (coupon.expiresAt && coupon.expiresAt < new Date()) {

@@ -6,6 +6,8 @@ import {
   useUpdateCategoryMutation,
 } from "../../store/api/categoriesApi.js";
 import { ConfirmModal } from "../../components/ConfirmModal.jsx";
+import { PaginationControls } from "../../components/PaginationControls.jsx";
+import { SortableHeader } from "../../components/SortableHeader.jsx";
 import { Icon, SectionHeading } from "../../components/Icon.jsx";
 import { ICON_PATHS } from "../../utils/iconPaths.js";
 
@@ -14,12 +16,35 @@ const emptyForm = { name: "", slug: "", description: "" };
 const fieldClass =
   "mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400";
 const labelClass = "block text-sm font-medium text-neutral-700";
+const EMPTY_CATEGORIES = [];
+const DEFAULT_PAGINATION = { page: 1, pageSize: 10, total: 0, totalPages: 1 };
 
 export function AdminCategoriesPage() {
-  const { data: categories = [] } = useAdminListCategoriesQuery();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDirection, setSortDirection] = useState("asc");
+  const { data: categoriesData } = useAdminListCategoriesQuery({ page, pageSize, sortKey, sortDirection });
+  const categories = categoriesData?.categories ?? EMPTY_CATEGORIES;
+  const pagination = categoriesData?.pagination ?? DEFAULT_PAGINATION;
   const [createCategory] = useCreateCategoryMutation();
   const [updateCategory] = useUpdateCategoryMutation();
   const [deleteCategory] = useDeleteCategoryMutation();
+
+  function handlePageSizeChange(value) {
+    setPageSize(value);
+    setPage(1);
+  }
+
+  function toggleSort(key) {
+    if (sortKey === key) {
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDirection("asc");
+    }
+    setPage(1);
+  }
 
   const [form, setForm] = useState(emptyForm);
   const [editForm, setEditForm] = useState(emptyForm);
@@ -149,11 +174,23 @@ export function AdminCategoriesPage() {
         <table className="min-w-full divide-y divide-neutral-200 text-sm">
           <thead className="bg-neutral-50 text-left text-neutral-500">
             <tr>
-              <th className="px-4 py-3 font-medium">Name</th>
+              <SortableHeader
+                label="Name"
+                sortKeyName="name"
+                activeSortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={toggleSort}
+              />
               <th className="px-4 py-3 font-medium">Slug</th>
               <th className="px-4 py-3 font-medium">Description</th>
               <th className="px-4 py-3 font-medium">Products</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <SortableHeader
+                label="Status"
+                sortKeyName="status"
+                activeSortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={toggleSort}
+              />
               <th className="px-4 py-3 font-medium"></th>
             </tr>
           </thead>
@@ -208,6 +245,12 @@ export function AdminCategoriesPage() {
             ))}
           </tbody>
         </table>
+        <PaginationControls
+          pageSize={pageSize}
+          pagination={pagination}
+          onPageChange={setPage}
+          onPageSizeChange={handlePageSizeChange}
+        />
       </div>
 
       {editingId && (

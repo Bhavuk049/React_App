@@ -1,15 +1,14 @@
 import { apiSlice } from "../apiSlice.js";
 
-function listTags(result = []) {
-  return [...result.map((c) => ({ type: "Coupon", id: c.id })), { type: "Coupon", id: "LIST" }];
+function listTags(coupons = []) {
+  return [...coupons.map((c) => ({ type: "Coupon", id: c.id })), { type: "Coupon", id: "LIST" }];
 }
 
 export const couponsApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     adminListCoupons: builder.query({
-      query: () => ({ url: "/coupons/admin" }),
-      transformResponse: (response) => response.coupons,
-      providesTags: listTags,
+      query: (params = {}) => ({ url: "/coupons/admin", params }),
+      providesTags: (result) => listTags(result?.coupons),
     }),
     adminGetCoupon: builder.query({
       query: (id) => ({ url: `/coupons/admin/${id}` }),

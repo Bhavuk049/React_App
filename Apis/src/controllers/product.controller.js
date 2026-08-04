@@ -64,13 +64,33 @@ const listQuerySchema = z.object({
   sort: z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
 });
 
+// Admin list view additionally supports pageSize="all" (e.g. the bulk products grid,
+// which needs the whole catalog in one shot) with a higher numeric ceiling too, plus
+// column sorting — this has to happen in the DB query (sort-then-paginate), not on
+// whatever page of rows happens to already be fetched client-side.
+const adminListQuerySchema = listQuerySchema.extend({
+  pageSize: z.union([z.coerce.number().int().min(1).max(2000), z.literal("all")]).default(10),
+  sortKey: z.enum(["name", "category", "price", "stock", "status"]).default("name"),
+  sortDirection: z.enum(["asc", "desc"]).default("asc"),
+});
+
+const ADMIN_SORT_ORDER_BY = {
+  name: (dir) => ({ name: dir }),
+  category: (dir) => ({ category: { name: dir } }),
+  price: (dir) => ({ price: dir }),
+  stock: (dir) => ({ stock: dir }),
+  status: (dir) => ({ isActive: dir }),
+};
+
 export async function listProducts(req, res) {
   const { page, pageSize, category, search, featured, sort } = listQuerySchema.parse(req.query);
 
   const where = {
     isActive: true,
+    isDeleted: false,
     category: {
       isActive: true,
+      isDeleted: false,
       ...(category ? { slug: category } : {}),
     },
     ...(featured ? { isFeatured: true } : {}),
@@ -103,7 +123,13 @@ export async function getProduct(req, res) {
     omit: { purchasePrice: true },
     include: { category: true },
   });
-  if (!product || !product.isActive || !product.category.isActive) {
+  if (
+    !product ||
+    product.isDeleted ||
+    !product.isActive ||
+    product.category.isDeleted ||
+    !product.category.isActive
+  ) {
     return res.status(404).json({ error: "Product not found" });
   }
   res.json({ product });
@@ -172,9 +198,10 @@ export async function updateProduct(req, res) {
   res.json({ product });
 }
 
+// Soft delete only — the row (and its images) stay in place so the product can
+// still be found via bulk-import revival or a future restore feature.
 export async function deleteProduct(req, res) {
-  const product = await prisma.product.delete({ where: { id: req.params.id } });
-  await deleteImageFiles(product.images);
+  await prisma.product.update({ where: { id: req.params.id }, data: { isDeleted: true } });
   res.status(204).send();
 }
 
@@ -268,26 +295,34 @@ export async function adminUpdateStock(req, res) {
 }
 
 export async function adminListProducts(req, res) {
-  const { page, pageSize, category, search } = listQuerySchema.parse(req.query);
+  const { page, pageSize, category, search, sortKey, sortDirection } = adminListQuerySchema.parse(req.query);
+  const isAll = pageSize === "all";
 
   const where = {
+    isDeleted: false,
     ...(category ? { category: { slug: category } } : {}),
     ...(search ? { name: { contains: search, mode: "insensitive" } } : {}),
   };
+
+  const orderBy = sortKey ? ADMIN_SORT_ORDER_BY[sortKey](sortDirection) : { createdAt: "desc" };
 
   const [products, total] = await Promise.all([
     prisma.product.findMany({
       where,
       include: { category: true },
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+      orderBy,
+      ...(isAll ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
     }),
     prisma.product.count({ where }),
   ]);
 
   res.json({
     products,
-    pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
+    pagination: {
+      page: isAll ? 1 : page,
+      pageSize: isAll ? total : pageSize,
+      total,
+      totalPages: isAll ? 1 : Math.max(1, Math.ceil(total / pageSize)),
+    },
   });
 }

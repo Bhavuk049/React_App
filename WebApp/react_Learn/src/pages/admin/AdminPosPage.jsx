@@ -4,7 +4,7 @@ import { useAdminListProductsQuery } from "../../store/api/productsApi.js";
 import { useAdminListCategoriesQuery } from "../../store/api/categoriesApi.js";
 import { useAdminListUsersQuery } from "../../store/api/usersApi.js";
 import { useCreatePosSaleMutation } from "../../store/api/ordersApi.js";
-import { resolveImageUrl } from "../../utils/images.js";
+import { resolveImageUrl, handleImageError } from "../../utils/images.js";
 import { PhoneInput } from "../../components/PhoneInput.jsx";
 import { paymentMethodLabel, splitPaymentSummary } from "../../utils/paymentMethods.js";
 import { Icon, SectionHeading } from "../../components/Icon.jsx";
@@ -24,12 +24,16 @@ const PAYMENT_METHODS = [
 ];
 
 const EMPTY_PRODUCTS = [];
+const EMPTY_CATEGORIES = [];
+const EMPTY_USERS = [];
 
 export function AdminPosPage() {
   const { data: productsData } = useAdminListProductsQuery({ pageSize: 100 });
   const products = productsData?.products ?? EMPTY_PRODUCTS;
-  const { data: categories = [] } = useAdminListCategoriesQuery();
-  const { data: allUsers = [] } = useAdminListUsersQuery();
+  const { data: categoriesData } = useAdminListCategoriesQuery({ pageSize: "all" });
+  const categories = categoriesData?.categories ?? EMPTY_CATEGORIES;
+  const { data: usersData } = useAdminListUsersQuery({ pageSize: "all" });
+  const allUsers = usersData?.users ?? EMPTY_USERS;
   const customers = useMemo(() => allUsers.filter((u) => u.role === "CUSTOMER"), [allUsers]);
   const [createPosSale] = useCreatePosSaleMutation();
   const [productSearch, setProductSearch] = useState("");
@@ -352,7 +356,12 @@ export function AdminPosPage() {
                     className="flex w-full items-center gap-3 p-3 text-left hover:bg-indigo-50/60"
                   >
                     <div className="h-10 w-10 shrink-0 overflow-hidden rounded bg-neutral-100">
-                      <img src={resolveImageUrl(product.images?.[0])} alt="" className="h-full w-full object-cover" />
+                      <img
+                        src={resolveImageUrl(product.images?.[0])}
+                        onError={handleImageError}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
                     </div>
                     <div className="min-w-0 flex-1 text-sm">
                       <p className="truncate font-medium text-neutral-900">{product.name}</p>
@@ -390,7 +399,12 @@ export function AdminPosPage() {
                 {cart.map(({ product, quantity }) => (
                   <li key={product.id} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap sm:gap-4">
                     <div className="h-10 w-10 shrink-0 overflow-hidden rounded bg-neutral-100">
-                      <img src={resolveImageUrl(product.images?.[0])} alt="" className="h-full w-full object-cover" />
+                      <img
+                        src={resolveImageUrl(product.images?.[0])}
+                        onError={handleImageError}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
                     </div>
                     <div className="min-w-[8rem] flex-1 text-sm">
                       <p className="truncate font-medium text-neutral-900">{product.name}</p>
@@ -919,6 +933,7 @@ export function AdminPosPage() {
                         <div className="aspect-square overflow-hidden rounded bg-neutral-100">
                           <img
                             src={resolveImageUrl(product.images?.[0])}
+                            onError={handleImageError}
                             alt=""
                             className="h-full w-full object-cover"
                           />

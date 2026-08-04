@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import { useGetProductQuery, useListProductsQuery } from "../store/api/productsApi.js";
 import { useGetSettingsQuery } from "../store/api/settingsApi.js";
 import { useCart } from "../hooks/useCart.js";
-import { resolveImageUrl } from "../utils/images.js";
+import { resolveImageUrl, handleImageError } from "../utils/images.js";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { ICON_PATHS } from "../utils/iconPaths.js";
@@ -86,6 +86,7 @@ export function ProductDetailPage() {
           <div className="aspect-square overflow-hidden rounded-2xl bg-neutral-100">
             <img
               src={resolveImageUrl(product.images?.[activeImage] ?? product.images?.[0])}
+              onError={handleImageError}
               alt={product.name}
               className="h-full w-full object-cover"
             />
@@ -101,7 +102,12 @@ export function ProductDetailPage() {
                     index === activeImage ? "border-rose-500" : "border-neutral-200"
                   }`}
                 >
-                  <img src={resolveImageUrl(image)} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={resolveImageUrl(image)}
+                    onError={handleImageError}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
                 </button>
               ))}
             </div>

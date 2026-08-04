@@ -1,8 +1,35 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAdminListUsersQuery } from "../../store/api/usersApi.js";
+import { PaginationControls } from "../../components/PaginationControls.jsx";
+import { SortableHeader } from "../../components/SortableHeader.jsx";
+
+const EMPTY_USERS = [];
+const DEFAULT_PAGINATION = { page: 1, pageSize: 10, total: 0, totalPages: 1 };
 
 export function AdminUsersPage() {
-  const { data: users = [] } = useAdminListUsersQuery();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDirection, setSortDirection] = useState("asc");
+  const { data: usersData } = useAdminListUsersQuery({ page, pageSize, sortKey, sortDirection });
+  const users = usersData?.users ?? EMPTY_USERS;
+  const pagination = usersData?.pagination ?? DEFAULT_PAGINATION;
+
+  function handlePageSizeChange(value) {
+    setPageSize(value);
+    setPage(1);
+  }
+
+  function toggleSort(key) {
+    if (sortKey === key) {
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDirection("asc");
+    }
+    setPage(1);
+  }
 
   return (
     <div>
@@ -12,13 +39,13 @@ export function AdminUsersPage() {
         <table className="min-w-full divide-y divide-neutral-200 text-sm">
           <thead className="bg-neutral-50 text-left text-neutral-500">
             <tr>
-              <th className="px-4 py-3 font-medium">Name</th>
-              <th className="px-4 py-3 font-medium">Email</th>
-              <th className="px-4 py-3 font-medium">Phone</th>
-              <th className="px-4 py-3 font-medium">Role</th>
-              <th className="px-4 py-3 font-medium">Verified</th>
+              <SortableHeader label="Name" sortKeyName="name" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Email" sortKeyName="email" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Phone" sortKeyName="phone" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Role" sortKeyName="role" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Verified" sortKeyName="verified" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
               <th className="px-4 py-3 font-medium">Addresses</th>
-              <th className="px-4 py-3 font-medium">Joined</th>
+              <SortableHeader label="Joined" sortKeyName="joined" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
               <th className="px-4 py-3 font-medium"></th>
             </tr>
           </thead>
@@ -59,6 +86,12 @@ export function AdminUsersPage() {
             ))}
           </tbody>
         </table>
+        <PaginationControls
+          pageSize={pageSize}
+          pagination={pagination}
+          onPageChange={setPage}
+          onPageSizeChange={handlePageSizeChange}
+        />
       </div>
     </div>
   );

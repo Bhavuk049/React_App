@@ -1,8 +1,8 @@
 import { apiSlice } from "../apiSlice.js";
 
-function listTags(result = []) {
+function listTags(categories = []) {
   return [
-    ...result.map((c) => ({ type: "Category", id: c.id })),
+    ...categories.map((c) => ({ type: "Category", id: c.id })),
     { type: "Category", id: "LIST" },
   ];
 }
@@ -15,9 +15,8 @@ export const categoriesApi = apiSlice.injectEndpoints({
       providesTags: listTags,
     }),
     adminListCategories: builder.query({
-      query: () => ({ url: "/categories/admin" }),
-      transformResponse: (response) => response.categories,
-      providesTags: listTags,
+      query: (params = {}) => ({ url: "/categories/admin", params }),
+      providesTags: (result) => listTags(result?.categories),
     }),
     createCategory: builder.mutation({
       query: (payload) => ({

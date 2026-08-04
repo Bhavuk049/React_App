@@ -8,8 +8,13 @@ import {
   useDeleteCouponMutation,
 } from "../../store/api/couponsApi.js";
 import { ConfirmModal } from "../../components/ConfirmModal.jsx";
+import { PaginationControls } from "../../components/PaginationControls.jsx";
+import { SortableHeader } from "../../components/SortableHeader.jsx";
 import { Icon, SectionHeading } from "../../components/Icon.jsx";
 import { ICON_PATHS } from "../../utils/iconPaths.js";
+
+const EMPTY_COUPONS = [];
+const DEFAULT_PAGINATION = { page: 1, pageSize: 10, total: 0, totalPages: 1 };
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
 const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
@@ -66,10 +71,31 @@ function isExpired(coupon) {
 }
 
 export function AdminCouponsPage() {
-  const { data: coupons = [] } = useAdminListCouponsQuery();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortKey, setSortKey] = useState("code");
+  const [sortDirection, setSortDirection] = useState("asc");
+  const { data: couponsData } = useAdminListCouponsQuery({ page, pageSize, sortKey, sortDirection });
+  const coupons = couponsData?.coupons ?? EMPTY_COUPONS;
+  const pagination = couponsData?.pagination ?? DEFAULT_PAGINATION;
   const [createCoupon] = useCreateCouponMutation();
   const [updateCoupon] = useUpdateCouponMutation();
   const [deleteCoupon] = useDeleteCouponMutation();
+
+  function handlePageSizeChange(value) {
+    setPageSize(value);
+    setPage(1);
+  }
+
+  function toggleSort(key) {
+    if (sortKey === key) {
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDirection("asc");
+    }
+    setPage(1);
+  }
 
   const [form, setForm] = useState(emptyForm);
   const [editForm, setEditForm] = useState(emptyForm);
@@ -245,13 +271,13 @@ export function AdminCouponsPage() {
         <table className="min-w-full divide-y divide-neutral-200 text-sm">
           <thead className="bg-neutral-50 text-left text-neutral-500">
             <tr>
-              <th className="px-4 py-3 font-medium">Code</th>
-              <th className="px-4 py-3 font-medium">Discount</th>
-              <th className="px-4 py-3 font-medium">Min cart</th>
-              <th className="px-4 py-3 font-medium">Per user</th>
-              <th className="px-4 py-3 font-medium">Used / limit</th>
-              <th className="px-4 py-3 font-medium">Expires</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <SortableHeader label="Code" sortKeyName="code" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Discount" sortKeyName="discount" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Min cart" sortKeyName="minCart" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Per user" sortKeyName="perUser" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Used / limit" sortKeyName="usage" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Expires" sortKeyName="expires" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
+              <SortableHeader label="Status" sortKeyName="status" activeSortKey={sortKey} sortDirection={sortDirection} onSort={toggleSort} />
               <th className="px-4 py-3 font-medium"></th>
             </tr>
           </thead>
@@ -320,6 +346,12 @@ export function AdminCouponsPage() {
             )}
           </tbody>
         </table>
+        <PaginationControls
+          pageSize={pageSize}
+          pagination={pagination}
+          onPageChange={setPage}
+          onPageSizeChange={handlePageSizeChange}
+        />
       </div>
 
       {editingId && (

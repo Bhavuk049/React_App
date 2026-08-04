@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAdminGetProductQuery } from "../../store/api/productsApi.js";
-import { resolveImageUrl } from "../../utils/images.js";
+import { resolveImageUrl, handleImageError, DEFAULT_PRODUCT_IMAGE } from "../../utils/images.js";
 import { Icon, SectionHeading } from "../../components/Icon.jsx";
 import { ICON_PATHS } from "../../utils/iconPaths.js";
 
@@ -160,13 +160,20 @@ export function AdminProductDetailPage() {
             Images
           </SectionHeading>
           {product.images.length === 0 ? (
-            <p className="mt-3 text-sm text-neutral-500">No images.</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <img
+                src={DEFAULT_PRODUCT_IMAGE}
+                alt="No image available"
+                className="h-20 w-20 rounded-md border border-neutral-200 object-cover"
+              />
+            </div>
           ) : (
             <div className="mt-3 flex flex-wrap gap-3">
               {product.images.map((image) => (
                 <img
                   key={image}
                   src={resolveImageUrl(image)}
+                  onError={handleImageError}
                   alt=""
                   className="h-20 w-20 rounded-md border border-neutral-200 object-cover"
                 />
