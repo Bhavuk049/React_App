@@ -11,6 +11,7 @@ import { useAdminListCategoriesQuery } from "../../store/api/categoriesApi.js";
 import { resolveImageUrl } from "../../utils/images.js";
 import { ConfirmModal } from "../../components/ConfirmModal.jsx";
 import { StockAdjustModal } from "../../components/StockAdjustModal.jsx";
+import { RichTextEditor } from "../../components/RichTextEditor.jsx";
 import { Icon, SectionHeading } from "../../components/Icon.jsx";
 import { ICON_PATHS } from "../../utils/iconPaths.js";
 
@@ -311,12 +312,10 @@ export function AdminProductsPage() {
                   </div>
                   <div className="sm:col-span-2">
                     <label className={labelClass}>Description</label>
-                    <textarea
-                      required
-                      rows={3}
+                    <RichTextEditor
                       value={form.description}
-                      onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      className={fieldClass}
+                      onChange={(html) => setForm({ ...form, description: html })}
+                      resetKey={editingId ?? "new"}
                     />
                   </div>
                   <div>

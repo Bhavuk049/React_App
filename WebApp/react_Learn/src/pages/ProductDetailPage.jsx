@@ -123,7 +123,10 @@ export function ProductDetailPage() {
           </div>
           <p className="mt-1 text-xs text-neutral-400">Taxes included.</p>
 
-          <p className="mt-6 whitespace-pre-line text-neutral-600">{product.description}</p>
+          <div
+            className="mt-6 leading-relaxed text-neutral-600 [&_a]:text-rose-600 [&_a]:underline [&_blockquote]:mb-4 [&_blockquote]:border-l-2 [&_blockquote]:border-neutral-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_li]:ml-5 [&_ol]:list-decimal [&_ol]:mb-4 [&_p]:mb-3 [&_strong]:font-semibold [&_strong]:text-neutral-900 [&_ul]:list-disc [&_ul]:mb-4"
+            dangerouslySetInnerHTML={{ __html: product.description }}
+          />
 
           {product.stock > 0 ? (
             <>
@@ -137,7 +140,7 @@ export function ProductDetailPage() {
               )}
 
               <div className="mt-6 flex items-center gap-4">
-                <div className="flex items-center rounded-md border border-neutral-200">
+                <div className="flex items-center rounded-md border border-neutral-200 bg-white/60 backdrop-blur-md">
                   <button
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     className="px-3 py-2 text-neutral-600 hover:text-rose-600"
@@ -158,7 +161,7 @@ export function ProductDetailPage() {
               <div className="mt-4 space-y-3">
                 <button
                   onClick={handleAddToCart}
-                  className="w-full rounded-full border-2 border-neutral-900 px-6 py-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-900 hover:text-white"
+                  className="w-full rounded-full border-2 border-neutral-900 bg-white/60 px-6 py-3 text-sm font-semibold text-neutral-900 backdrop-blur-md hover:bg-neutral-900 hover:text-white"
                 >
                   Add to cart
                 </button>

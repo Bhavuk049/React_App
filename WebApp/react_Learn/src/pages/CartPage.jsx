@@ -47,7 +47,7 @@ export function CartPage() {
               <p className="text-sm text-neutral-500">{currency.format(product.price)}</p>
             </div>
 
-            <div className="flex items-center rounded-md border border-neutral-200">
+            <div className="flex items-center rounded-md border border-neutral-200 bg-white/60 backdrop-blur-md">
               <button
                 onClick={() => updateQuantity(product.id, quantity - 1)}
                 className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900"

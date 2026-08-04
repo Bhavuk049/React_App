@@ -9,6 +9,7 @@ import { useGetSettingsQuery } from "../store/api/settingsApi.js";
 import { PhoneInput } from "../components/PhoneInput.jsx";
 import { FieldError } from "../components/FieldError.jsx";
 import { getFieldErrors } from "../utils/formErrors.js";
+import { resolveImageUrl } from "../utils/images.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
@@ -32,6 +33,7 @@ export function CheckoutPage() {
   const [createOrder] = useCreateOrderMutation();
 
   const [selectedAddressIdOverride, setSelectedAddressIdOverride] = useState("");
+  const [manageAddresses, setManageAddresses] = useState(false);
   const [deliveryMethod, setDeliveryMethod] = useState("HOME_DELIVERY");
   const [contactPhone, setContactPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("COD");
@@ -41,6 +43,12 @@ export function CheckoutPage() {
 
   const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0];
   const selectedAddressId = selectedAddressIdOverride || defaultAddress?.id || "";
+  const selectedAddress = addresses.find((a) => a.id === selectedAddressId);
+
+  function selectAddress(id) {
+    setSelectedAddressIdOverride(id);
+    setManageAddresses(false);
+  }
 
   useEffect(() => {
     if (user?.phone) setContactPhone(user.phone);
@@ -116,188 +124,233 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
       <h1 className="text-2xl font-semibold text-neutral-900">Checkout</h1>
 
-      <section className="mt-8 rounded-lg border border-neutral-200 bg-white p-6">
-        <h2 className="text-base font-semibold text-neutral-900">Order summary</h2>
-        <ul className="mt-4 divide-y divide-neutral-100">
-          {items.map(({ product, quantity }) => (
-            <li key={product.id} className="flex items-center justify-between py-3 text-sm">
-              <span className="text-neutral-700">
-                {product.name} <span className="text-neutral-400">× {quantity}</span>
-              </span>
-              <span className="font-medium text-neutral-900">{currency.format(product.price * quantity)}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-4 space-y-1 border-t border-neutral-200 pt-4 text-sm">
-          <div className="flex justify-between text-neutral-500">
-            <span>Subtotal</span>
-            <span>{currency.format(totalPrice)}</span>
-          </div>
-          <div className="flex justify-between text-neutral-500">
-            <span>Shipping</span>
-            <span>Free</span>
-          </div>
-          <div className="flex justify-between text-base font-semibold text-neutral-900">
-            <span>Total</span>
-            <span>{currency.format(totalPrice)}</span>
-          </div>
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
+        <div className="space-y-6 lg:col-span-2">
+          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+            <h2 className="text-base font-semibold text-neutral-900">Order summary</h2>
+            <ul className="mt-4 divide-y divide-neutral-100">
+              {items.map(({ product, quantity }) => (
+                <li key={product.id} className="flex items-center gap-4 py-3 text-sm">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-neutral-100">
+                    <img
+                      src={resolveImageUrl(product.images?.[0])}
+                      alt={product.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <span className="flex-1 text-neutral-700">
+                    {product.name} <span className="text-neutral-400">× {quantity}</span>
+                  </span>
+                  <span className="font-medium text-neutral-900">{currency.format(product.price * quantity)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 space-y-1 border-t border-neutral-200 pt-4 text-sm">
+              <div className="flex justify-between text-neutral-500">
+                <span>Subtotal</span>
+                <span>{currency.format(totalPrice)}</span>
+              </div>
+              <div className="flex justify-between text-neutral-500">
+                <span>Shipping</span>
+                <span>Free</span>
+              </div>
+              <div className="flex justify-between text-base font-semibold text-neutral-900">
+                <span>Total</span>
+                <span>{currency.format(totalPrice)}</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+            <h2 className="text-base font-semibold text-neutral-900">Contact details</h2>
+            <dl className="mt-3 space-y-1 text-sm text-neutral-600">
+              <div className="flex gap-2">
+                <dt className="font-medium text-neutral-900">Name:</dt>
+                <dd>{[user?.firstName, user?.lastName].filter(Boolean).join(" ") || "—"}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="font-medium text-neutral-900">Email:</dt>
+                <dd>{user?.email}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="font-medium text-neutral-900">Phone:</dt>
+                <dd>{user?.phone ?? "—"}</dd>
+              </div>
+            </dl>
+          </section>
         </div>
-      </section>
 
-      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
-        <h2 className="text-base font-semibold text-neutral-900">Contact details</h2>
-        <dl className="mt-3 space-y-1 text-sm text-neutral-600">
-          <div className="flex gap-2">
-            <dt className="font-medium text-neutral-900">Name:</dt>
-            <dd>{[user?.firstName, user?.lastName].filter(Boolean).join(" ") || "—"}</dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="font-medium text-neutral-900">Email:</dt>
-            <dd>{user?.email}</dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="font-medium text-neutral-900">Phone:</dt>
-            <dd>{user?.phone ?? "—"}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
-        <h2 className="text-base font-semibold text-neutral-900">How would you like to get your order?</h2>
-        <div className="mt-4 space-y-3">
-          {DELIVERY_METHODS.map((method) => (
-            <label
-              key={method.value}
-              className={`flex items-center gap-3 rounded-md border p-4 text-sm ${
-                deliveryMethod === method.value ? "border-neutral-900" : "border-neutral-200"
-              }`}
-            >
-              <input
-                type="radio"
-                name="deliveryMethod"
-                checked={deliveryMethod === method.value}
-                onChange={() => handleDeliveryMethodChange(method.value)}
-              />
-              {method.label}
-            </label>
-          ))}
-        </div>
-      </section>
-
-      {deliveryMethod === "HOME_DELIVERY" ? (
-        <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-neutral-900">Delivery address</h2>
-            <Link to="/account" className="text-sm font-medium text-neutral-900 underline">
-              Manage addresses
-            </Link>
-          </div>
-
-          {addressesLoading ? (
-            <p className="mt-3 text-sm text-neutral-500">Loading...</p>
-          ) : addresses.length === 0 ? (
-            <p className="mt-3 text-sm text-amber-600">
-              You don't have a saved address yet. <Link to="/account" className="underline">Add one</Link> to continue.
-            </p>
-          ) : (
+        <div className="space-y-6 lg:sticky lg:top-6">
+          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+            <h2 className="text-base font-semibold text-neutral-900">How would you like to get your order?</h2>
             <div className="mt-4 space-y-3">
-              {addresses.map((address) => (
+              {DELIVERY_METHODS.map((method) => (
                 <label
-                  key={address.id}
-                  className={`block cursor-pointer rounded-md border p-4 text-sm ${
-                    selectedAddressId === address.id ? "border-neutral-900" : "border-neutral-200"
+                  key={method.value}
+                  className={`flex items-center gap-3 rounded-md border p-4 text-sm ${
+                    deliveryMethod === method.value ? "border-neutral-900" : "border-neutral-200"
                   }`}
                 >
                   <input
                     type="radio"
-                    name="address"
-                    className="sr-only"
-                    checked={selectedAddressId === address.id}
-                    onChange={() => setSelectedAddressIdOverride(address.id)}
+                    name="deliveryMethod"
+                    checked={deliveryMethod === method.value}
+                    onChange={() => handleDeliveryMethodChange(method.value)}
                   />
-                  {address.label && <p className="font-medium text-neutral-900">{address.label}</p>}
-                  <p className="text-neutral-700">
-                    {address.line1}
-                    {address.line2 ? `, ${address.line2}` : ""}
-                  </p>
-                  <p className="text-neutral-700">
-                    {address.city}, {address.state} {address.postalCode}, India
-                  </p>
-                  <p className="text-neutral-500">{address.phone}</p>
+                  {method.label}
                 </label>
               ))}
             </div>
+          </section>
+
+          {deliveryMethod === "HOME_DELIVERY" ? (
+            <section className="rounded-lg border border-neutral-200 bg-white p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-semibold text-neutral-900">Delivery address</h2>
+                {addresses.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setManageAddresses((v) => !v)}
+                    className="text-sm font-medium text-neutral-900 underline"
+                  >
+                    {manageAddresses ? "Cancel" : "Manage"}
+                  </button>
+                )}
+              </div>
+
+              {addressesLoading ? (
+                <p className="mt-3 text-sm text-neutral-500">Loading...</p>
+              ) : addresses.length === 0 ? (
+                <p className="mt-3 text-sm text-amber-600">
+                  You don't have a saved address yet. <Link to="/account" className="underline">Add one</Link> to continue.
+                </p>
+              ) : manageAddresses ? (
+                <div className="mt-4 space-y-3">
+                  {addresses.map((address) => (
+                    <label
+                      key={address.id}
+                      className={`block cursor-pointer rounded-md border p-4 text-sm ${
+                        selectedAddressId === address.id ? "border-neutral-900" : "border-neutral-200"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="address"
+                        className="sr-only"
+                        checked={selectedAddressId === address.id}
+                        onChange={() => selectAddress(address.id)}
+                      />
+                      {address.label && <p className="font-medium text-neutral-900">{address.label}</p>}
+                      <p className="text-neutral-700">
+                        {address.line1}
+                        {address.line2 ? `, ${address.line2}` : ""}
+                      </p>
+                      <p className="text-neutral-700">
+                        {address.city}, {address.state} {address.postalCode}, India
+                      </p>
+                      <p className="text-neutral-500">{address.phone}</p>
+                    </label>
+                  ))}
+                  <Link to="/account" className="block text-sm font-medium text-neutral-900 underline">
+                    Add a new address
+                  </Link>
+                </div>
+              ) : (
+                selectedAddress && (
+                  <div className="mt-4 rounded-md border border-neutral-900 p-4 text-sm">
+                    <div className="flex items-center gap-2">
+                      {selectedAddress.label && (
+                        <p className="font-medium text-neutral-900">{selectedAddress.label}</p>
+                      )}
+                      {selectedAddress.isDefault && (
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-neutral-700">
+                      {selectedAddress.line1}
+                      {selectedAddress.line2 ? `, ${selectedAddress.line2}` : ""}
+                    </p>
+                    <p className="text-neutral-700">
+                      {selectedAddress.city}, {selectedAddress.state} {selectedAddress.postalCode}, India
+                    </p>
+                    <p className="text-neutral-500">{selectedAddress.phone}</p>
+                  </div>
+                )
+              )}
+              <FieldError message={fieldErrors.addressId} />
+            </section>
+          ) : (
+            <section className="rounded-lg border border-neutral-200 bg-white p-6">
+              <h2 className="text-base font-semibold text-neutral-900">Pickup details</h2>
+              {storeSettings?.addressLine1 && (
+                <div className="mt-3 text-sm text-neutral-600">
+                  <p className="font-medium text-neutral-900">Pickup location</p>
+                  <p>
+                    {storeSettings.addressLine1}
+                    {storeSettings.addressLine2 ? `, ${storeSettings.addressLine2}` : ""}
+                  </p>
+                  <p>
+                    {[storeSettings.city, storeSettings.state, storeSettings.postalCode].filter(Boolean).join(", ")}, India
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-neutral-700">Contact email</label>
+                <input
+                  value={user?.email ?? ""}
+                  disabled
+                  className="mt-1 w-full rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-500"
+                />
+              </div>
+
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-neutral-700">Contact phone</label>
+                <PhoneInput value={contactPhone} onChange={setContactPhone} required hasError={!!fieldErrors.contactPhone} />
+                <FieldError message={fieldErrors.contactPhone} />
+              </div>
+            </section>
           )}
-          <FieldError message={fieldErrors.addressId} />
-        </section>
-      ) : (
-        <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
-          <h2 className="text-base font-semibold text-neutral-900">Pickup details</h2>
-          {storeSettings?.addressLine1 && (
-            <div className="mt-3 text-sm text-neutral-600">
-              <p className="font-medium text-neutral-900">Pickup location</p>
-              <p>
-                {storeSettings.addressLine1}
-                {storeSettings.addressLine2 ? `, ${storeSettings.addressLine2}` : ""}
-              </p>
-              <p>
-                {[storeSettings.city, storeSettings.state, storeSettings.postalCode].filter(Boolean).join(", ")}, India
-              </p>
+
+          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+            <h2 className="text-base font-semibold text-neutral-900">Payment method</h2>
+            <div className="mt-4 space-y-3">
+              {PAYMENT_METHODS.map((method) => (
+                <label
+                  key={method.value}
+                  className={`flex items-center gap-3 rounded-md border p-4 text-sm ${
+                    paymentMethod === method.value ? "border-neutral-900" : "border-neutral-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === method.value}
+                    onChange={() => setPaymentMethod(method.value)}
+                  />
+                  {method.label}
+                </label>
+              ))}
             </div>
-          )}
+          </section>
 
-          <div className="mt-4">
-            <label className="block text-sm font-medium text-neutral-700">Contact email</label>
-            <input
-              value={user?.email ?? ""}
-              disabled
-              className="mt-1 w-full rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-500"
-            />
-          </div>
-
-          <div className="mt-4">
-            <label className="block text-sm font-medium text-neutral-700">Contact phone</label>
-            <PhoneInput value={contactPhone} onChange={setContactPhone} required hasError={!!fieldErrors.contactPhone} />
-            <FieldError message={fieldErrors.contactPhone} />
-          </div>
-        </section>
-      )}
-
-      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
-        <h2 className="text-base font-semibold text-neutral-900">Payment method</h2>
-        <div className="mt-4 space-y-3">
-          {PAYMENT_METHODS.map((method) => (
-            <label
-              key={method.value}
-              className={`flex items-center gap-3 rounded-md border p-4 text-sm ${
-                paymentMethod === method.value ? "border-neutral-900" : "border-neutral-200"
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentMethod"
-                checked={paymentMethod === method.value}
-                onChange={() => setPaymentMethod(method.value)}
-              />
-              {method.label}
-            </label>
-          ))}
+          <button
+            onClick={handlePlaceOrder}
+            disabled={
+              placing ||
+              (deliveryMethod === "HOME_DELIVERY" ? !selectedAddressId : !/^\d{10}$/.test(contactPhone))
+            }
+            className="w-full rounded-full bg-neutral-900 px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
+          >
+            {placing ? "Placing order..." : `Place order — ${currency.format(totalPrice)}`}
+          </button>
         </div>
-      </section>
-
-      <button
-        onClick={handlePlaceOrder}
-        disabled={
-          placing ||
-          (deliveryMethod === "HOME_DELIVERY" ? !selectedAddressId : !/^\d{10}$/.test(contactPhone))
-        }
-        className="mt-6 w-full rounded-full bg-neutral-900 px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
-      >
-        {placing ? "Placing order..." : `Place order — ${currency.format(totalPrice)}`}
-      </button>
+      </div>
     </div>
   );
 }
