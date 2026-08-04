@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { resolveCoupon } from "./coupon.controller.js";
 
 const checkoutSchema = z
   .object({
@@ -7,6 +8,7 @@ const checkoutSchema = z
     addressId: z.string().uuid().optional(),
     contactPhone: z.string().regex(/^\d{10}$/, "Enter a 10-digit phone number").optional(),
     paymentMethod: z.enum(["COD", "UPI", "CARD"]),
+    couponCode: z.string().trim().min(1).optional(),
     items: z
       .array(
         z.object({
@@ -28,7 +30,9 @@ const checkoutSchema = z
 const USER_SELECT = { id: true, email: true, firstName: true, lastName: true, phone: true };
 
 export async function createOrder(req, res) {
-  const { deliveryMethod, addressId, contactPhone, paymentMethod, items } = checkoutSchema.parse(req.body);
+  const { deliveryMethod, addressId, contactPhone, paymentMethod, couponCode, items } = checkoutSchema.parse(
+    req.body,
+  );
 
   if (deliveryMethod === "HOME_DELIVERY") {
     const address = await prisma.address.findUnique({ where: { id: addressId } });
@@ -54,11 +58,22 @@ export async function createOrder(req, res) {
 
   const subtotal = items.reduce((sum, item) => sum + Number(productById.get(item.productId).price) * item.quantity, 0);
   const shippingFee = 0;
-  const total = subtotal + shippingFee;
   // UPI/CARD are paid instantly (simulated); COD is unpaid until collected on delivery.
   const isPaid = paymentMethod !== "COD";
 
   const order = await prisma.$transaction(async (tx) => {
+    let discountAmount = 0;
+    let appliedCoupon = null;
+    if (couponCode) {
+      const result = await resolveCoupon(tx, { code: couponCode, userId: req.user.sub, subtotal });
+      if (!result.ok) {
+        throw Object.assign(new Error(result.error), { status: 400 });
+      }
+      discountAmount = result.discountAmount;
+      appliedCoupon = result.coupon;
+    }
+    const total = Math.round((subtotal - discountAmount + shippingFee) * 100) / 100;
+
     const created = await tx.order.create({
       data: {
         userId: req.user.sub,
@@ -68,6 +83,9 @@ export async function createOrder(req, res) {
         paymentMethod,
         isPaid,
         subtotal,
+        discountType: appliedCoupon?.discountType ?? null,
+        discountValue: appliedCoupon?.discountValue ?? null,
+        discountAmount,
         shippingFee,
         total,
         items: {
@@ -83,8 +101,15 @@ export async function createOrder(req, res) {
             };
           }),
         },
+        ...(appliedCoupon
+          ? {
+              couponRedemption: {
+                create: { couponId: appliedCoupon.id, userId: req.user.sub, discountAmount },
+              },
+            }
+          : {}),
       },
-      include: { items: true, address: true },
+      include: { items: true, address: true, couponRedemption: { include: { coupon: true } } },
     });
 
     for (const item of items) {
@@ -244,7 +269,11 @@ export async function listMyOrders(req, res) {
 export async function getMyOrder(req, res) {
   const order = await prisma.order.findUnique({
     where: { id: req.params.id },
-    include: { address: true, items: { include: { product: { select: { images: true } } } } },
+    include: {
+      address: true,
+      items: { include: { product: { select: { images: true } } } },
+      couponRedemption: { include: { coupon: { select: { code: true } } } },
+    },
   });
 
   if (!order || order.userId !== req.user.sub) {
@@ -261,6 +290,7 @@ export async function adminGetOrder(req, res) {
       user: { select: USER_SELECT },
       address: true,
       items: { include: { product: { select: { images: true } } } },
+      couponRedemption: { include: { coupon: { select: { code: true } } } },
     },
   });
 

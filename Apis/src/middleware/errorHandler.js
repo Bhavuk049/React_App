@@ -8,6 +8,8 @@ const TABLE_PREFIXES = [
   "order_items_",
   "cart_items_",
   "email_otps_",
+  "coupon_redemptions_",
+  "coupons_",
   "products_",
   "categories_",
   "addresses_",

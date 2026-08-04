@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: "/admin/pos", label: "POS", icon: ICON_PATHS.pos },
   { to: "/admin/products", label: "Products", icon: ICON_PATHS.products },
   { to: "/admin/categories", label: "Categories", icon: ICON_PATHS.categories },
+  { to: "/admin/coupons", label: "Coupons", icon: ICON_PATHS.tag },
   { to: "/admin/users", label: "Users", icon: ICON_PATHS.users },
   { to: "/admin/sales", label: "Sales", icon: ICON_PATHS.sales },
   { to: "/admin/orders", label: "Orders", icon: ICON_PATHS.orders },

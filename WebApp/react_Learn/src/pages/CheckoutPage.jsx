@@ -5,6 +5,7 @@ import { useAuth } from "../hooks/useAuth.js";
 import { useCart } from "../hooks/useCart.js";
 import { useListAddressesQuery } from "../store/api/usersApi.js";
 import { useCreateOrderMutation } from "../store/api/ordersApi.js";
+import { useValidateCouponMutation } from "../store/api/couponsApi.js";
 import { useGetSettingsQuery } from "../store/api/settingsApi.js";
 import { PhoneInput } from "../components/PhoneInput.jsx";
 import { FieldError } from "../components/FieldError.jsx";
@@ -31,6 +32,7 @@ export function CheckoutPage() {
   const { data: addresses = [], isLoading: addressesLoading } = useListAddressesQuery();
   const { data: storeSettings } = useGetSettingsQuery();
   const [createOrder] = useCreateOrderMutation();
+  const [validateCoupon, { isLoading: applyingCoupon }] = useValidateCouponMutation();
 
   const [selectedAddressIdOverride, setSelectedAddressIdOverride] = useState("");
   const [manageAddresses, setManageAddresses] = useState(false);
@@ -40,6 +42,12 @@ export function CheckoutPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState("");
+
+  const discountAmount = appliedCoupon?.discountAmount ?? 0;
+  const orderTotal = Math.max(totalPrice - discountAmount, 0);
 
   const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0];
   const selectedAddressId = selectedAddressIdOverride || defaultAddress?.id || "";
@@ -59,6 +67,23 @@ export function CheckoutPage() {
     setFieldErrors({});
   }
 
+  async function handleApplyCoupon() {
+    setCouponError("");
+    try {
+      const result = await validateCoupon({ code: couponInput, subtotal: totalPrice }).unwrap();
+      setAppliedCoupon({ code: result.coupon.code, discountAmount: result.discountAmount });
+    } catch (err) {
+      setAppliedCoupon(null);
+      setCouponError(err.data?.error ?? "Could not apply this coupon.");
+    }
+  }
+
+  function handleRemoveCoupon() {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError("");
+  }
+
   async function handlePlaceOrder() {
     setFieldErrors({});
 
@@ -73,6 +98,7 @@ export function CheckoutPage() {
         deliveryMethod,
         ...(deliveryMethod === "HOME_DELIVERY" ? { addressId: selectedAddressId } : { contactPhone }),
         paymentMethod,
+        ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
         items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
       }).unwrap();
       setPlacedOrder(order);
@@ -80,6 +106,10 @@ export function CheckoutPage() {
     } catch (err) {
       setFieldErrors(getFieldErrors(err));
       toast.error(err.data?.error ?? "Could not place your order.");
+      if (appliedCoupon) {
+        setAppliedCoupon(null);
+        setCouponError("Your coupon is no longer valid — please re-apply it.");
+      }
     } finally {
       setPlacing(false);
     }
@@ -157,10 +187,47 @@ export function CheckoutPage() {
                 <span>Shipping</span>
                 <span>Free</span>
               </div>
+              {appliedCoupon && (
+                <div className="flex justify-between text-red-600">
+                  <span>Coupon ({appliedCoupon.code})</span>
+                  <span>-{currency.format(discountAmount)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-base font-semibold text-neutral-900">
                 <span>Total</span>
-                <span>{currency.format(totalPrice)}</span>
+                <span>{currency.format(orderTotal)}</span>
               </div>
+            </div>
+
+            <div className="mt-4 border-t border-neutral-200 pt-4">
+              {appliedCoupon ? (
+                <div className="flex items-center justify-between rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">
+                  <span>
+                    Coupon <span className="font-medium">{appliedCoupon.code}</span> applied
+                  </span>
+                  <button type="button" onClick={handleRemoveCoupon} className="font-medium underline">
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Coupon code"
+                    className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm uppercase focus:border-neutral-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={!couponInput.trim() || applyingCoupon}
+                    className="shrink-0 rounded-md border border-neutral-900 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:border-neutral-300 disabled:text-neutral-400"
+                  >
+                    {applyingCoupon ? "Applying..." : "Apply"}
+                  </button>
+                </div>
+              )}
+              {couponError && <p className="mt-2 text-sm text-red-600">{couponError}</p>}
             </div>
           </section>
 
@@ -347,7 +414,7 @@ export function CheckoutPage() {
             }
             className="w-full rounded-full bg-neutral-900 px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
           >
-            {placing ? "Placing order..." : `Place order — ${currency.format(totalPrice)}`}
+            {placing ? "Placing order..." : `Place order — ${currency.format(orderTotal)}`}
           </button>
         </div>
       </div>

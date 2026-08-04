@@ -370,7 +370,10 @@ export function AdminOrderDetailPage() {
           </div>
           {Number(order.discountAmount) > 0 && (
             <div className="flex justify-between text-red-600">
-              <span>Discount{order.discountType === "PERCENTAGE" ? ` (${Number(order.discountValue)}%)` : ""}</span>
+              <span>
+                Discount{order.discountType === "PERCENTAGE" ? ` (${Number(order.discountValue)}%)` : ""}
+                {order.couponRedemption ? ` — ${order.couponRedemption.coupon.code}` : ""}
+              </span>
               <span>-{currency.format(order.discountAmount)}</span>
             </div>
           )}

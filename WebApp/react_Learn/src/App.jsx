@@ -18,6 +18,7 @@ import { AdminDashboard } from "./pages/admin/AdminDashboard.jsx";
 import { AdminProductsPage } from "./pages/admin/AdminProductsPage.jsx";
 import { AdminProductDetailPage } from "./pages/admin/AdminProductDetailPage.jsx";
 import { AdminCategoriesPage } from "./pages/admin/AdminCategoriesPage.jsx";
+import { AdminCouponsPage } from "./pages/admin/AdminCouponsPage.jsx";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage.jsx";
 import { AdminUserDetailPage } from "./pages/admin/AdminUserDetailPage.jsx";
 import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage.jsx";
@@ -60,6 +61,7 @@ function App() {
           <Route path="products" element={<AdminProductsPage />} />
           <Route path="products/:id" element={<AdminProductDetailPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
+          <Route path="coupons" element={<AdminCouponsPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="users/:id" element={<AdminUserDetailPage />} />
           <Route path="orders" element={<AdminOrdersPage />} />
