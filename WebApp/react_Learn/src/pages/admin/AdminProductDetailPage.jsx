@@ -105,7 +105,7 @@ export function AdminProductDetailPage() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <section className="rounded-lg border border-neutral-200 bg-white p-6">
+        <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <SectionHeading icon={ICON_PATHS.info}>Details</SectionHeading>
           <dl className="mt-3 space-y-1 text-sm">
             <div className="flex gap-2">
@@ -151,7 +151,7 @@ export function AdminProductDetailPage() {
           </dl>
         </section>
 
-        <section className="rounded-lg border border-neutral-200 bg-white p-6">
+        <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <SectionHeading icon={ICON_PATHS.photo} iconClassName="bg-sky-50 text-sky-600">
             Images
           </SectionHeading>
@@ -173,7 +173,7 @@ export function AdminProductDetailPage() {
       </div>
 
       <section className="mt-6 rounded-lg border border-neutral-200 bg-white">
-        <div className="border-b border-neutral-200 p-6 pb-4">
+        <div className="border-b border-neutral-200 p-4 pb-4 sm:p-6 sm:pb-4">
           <SectionHeading icon={ICON_PATHS.clock} iconClassName="bg-violet-50 text-violet-600">
             Product logs
           </SectionHeading>
@@ -183,6 +183,7 @@ export function AdminProductDetailPage() {
             {productLogs.length === 1 ? "y" : "ies"}.
           </p>
         </div>
+        <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-neutral-200 text-sm">
           <thead className="bg-neutral-50 text-left text-neutral-500">
             <tr>
@@ -256,6 +257,7 @@ export function AdminProductDetailPage() {
             )}
           </tbody>
         </table>
+        </div>
       </section>
     </div>
   );

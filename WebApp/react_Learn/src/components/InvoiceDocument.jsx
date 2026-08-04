@@ -22,8 +22,8 @@ export function InvoiceDocument({ order, settings, customer }) {
   const totalGst = breakdowns.reduce((sum, b) => sum + b.gst, 0);
 
   return (
-    <div className="mx-auto max-w-3xl bg-white p-8 text-sm text-neutral-800">
-      <div className="flex items-start justify-between border-b border-neutral-300 pb-6">
+    <div className="mx-auto max-w-3xl bg-white p-4 text-sm text-neutral-800 sm:p-8">
+      <div className="flex flex-col gap-4 border-b border-neutral-300 pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <img src="/logo.webp" alt="" className="h-16 w-auto" />
@@ -44,7 +44,7 @@ export function InvoiceDocument({ order, settings, customer }) {
           {settings?.supportEmail && <p className="text-neutral-600">Email: {settings.supportEmail}</p>}
           {settings?.gstNumber && <p className="mt-1 font-medium text-neutral-700">GSTIN: {settings.gstNumber}</p>}
         </div>
-        <div className="text-right">
+        <div className="text-left sm:text-right">
           <h2 className="text-lg font-semibold text-neutral-900">Invoice</h2>
           <p className="mt-1 text-neutral-600">Order #{order.id.slice(0, 8).toUpperCase()}</p>
           <p className="text-neutral-600">
@@ -55,7 +55,7 @@ export function InvoiceDocument({ order, settings, customer }) {
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-6">
+      <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <h3 className="font-semibold text-neutral-900">Billed to</h3>
           <p className="mt-1 text-neutral-600">{customer.name}</p>
@@ -85,35 +85,37 @@ export function InvoiceDocument({ order, settings, customer }) {
         </div>
       </div>
 
-      <table className="mt-8 w-full border-collapse text-left">
-        <thead>
-          <tr className="border-b border-neutral-300 text-neutral-500">
-            <th className="py-2 font-medium">Item</th>
-            <th className="py-2 text-right font-medium">Qty</th>
-            <th className="py-2 text-right font-medium">Rate</th>
-            <th className="py-2 text-right font-medium">Taxable value</th>
-            <th className="py-2 text-right font-medium">GST</th>
-            <th className="py-2 text-right font-medium">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {order.items.map((item, index) => {
-            const { taxable, gst, lineTotal } = breakdowns[index];
-            return (
-              <tr key={item.id} className="border-b border-neutral-100">
-                <td className="py-2 text-neutral-900">{item.name}</td>
-                <td className="py-2 text-right text-neutral-600">{item.quantity}</td>
-                <td className="py-2 text-right text-neutral-600">{currency.format(item.price)}</td>
-                <td className="py-2 text-right text-neutral-600">{currency.format(taxable)}</td>
-                <td className="py-2 text-right text-neutral-600">
-                  {Number(item.gstRate)}% ({currency.format(gst)})
-                </td>
-                <td className="py-2 text-right font-medium text-neutral-900">{currency.format(lineTotal)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="mt-8 overflow-x-auto">
+        <table className="w-full min-w-[600px] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-neutral-300 text-neutral-500">
+              <th className="py-2 font-medium">Item</th>
+              <th className="py-2 text-right font-medium">Qty</th>
+              <th className="py-2 text-right font-medium">Rate</th>
+              <th className="py-2 text-right font-medium">Taxable value</th>
+              <th className="py-2 text-right font-medium">GST</th>
+              <th className="py-2 text-right font-medium">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {order.items.map((item, index) => {
+              const { taxable, gst, lineTotal } = breakdowns[index];
+              return (
+                <tr key={item.id} className="border-b border-neutral-100">
+                  <td className="py-2 text-neutral-900">{item.name}</td>
+                  <td className="py-2 text-right text-neutral-600">{item.quantity}</td>
+                  <td className="py-2 text-right text-neutral-600">{currency.format(item.price)}</td>
+                  <td className="py-2 text-right text-neutral-600">{currency.format(taxable)}</td>
+                  <td className="py-2 text-right text-neutral-600">
+                    {Number(item.gstRate)}% ({currency.format(gst)})
+                  </td>
+                  <td className="py-2 text-right font-medium text-neutral-900">{currency.format(lineTotal)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
       <div className="mt-6 flex justify-end">
         <div className="w-64 space-y-1">

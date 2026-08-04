@@ -214,7 +214,7 @@ export function AdminPosPage() {
           #{completedSale.id.slice(0, 8).toUpperCase()} — {currency.format(completedSale.total)} —{" "}
           {paymentMethodLabel(completedSale.paymentMethod)}
         </p>
-        <div className="mt-8 flex justify-center gap-3">
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             to={`/admin/orders/${completedSale.id}/print`}
             target="_blank"
@@ -248,10 +248,10 @@ export function AdminPosPage() {
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
-          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+          <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
             <SectionHeading icon={ICON_PATHS.search}>Add products</SectionHeading>
-            <div className="mt-3 flex gap-2">
-              <div className="relative w-full">
+            <div className="mt-3 flex flex-wrap gap-2">
+              <div className="relative w-full min-w-[10rem] flex-1">
                 <Icon
                   path={ICON_PATHS.search}
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
@@ -294,9 +294,9 @@ export function AdminPosPage() {
                     <div className="h-10 w-10 shrink-0 overflow-hidden rounded bg-neutral-100">
                       <img src={resolveImageUrl(product.images?.[0])} alt="" className="h-full w-full object-cover" />
                     </div>
-                    <div className="flex-1 text-sm">
-                      <p className="font-medium text-neutral-900">{product.name}</p>
-                      <p className="text-neutral-500">
+                    <div className="min-w-0 flex-1 text-sm">
+                      <p className="truncate font-medium text-neutral-900">{product.name}</p>
+                      <p className="truncate text-neutral-500">
                         {currency.format(product.price)} · {product.stock} in stock
                       </p>
                     </div>
@@ -306,7 +306,7 @@ export function AdminPosPage() {
             )}
           </section>
 
-          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+          <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <SectionHeading icon={ICON_PATHS.cart}>Cart ({totalItems})</SectionHeading>
               <button
@@ -328,15 +328,15 @@ export function AdminPosPage() {
             ) : (
               <ul className="mt-3 divide-y divide-neutral-100">
                 {cart.map(({ product, quantity }) => (
-                  <li key={product.id} className="flex items-center gap-4 py-3">
+                  <li key={product.id} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap sm:gap-4">
                     <div className="h-10 w-10 shrink-0 overflow-hidden rounded bg-neutral-100">
                       <img src={resolveImageUrl(product.images?.[0])} alt="" className="h-full w-full object-cover" />
                     </div>
-                    <div className="flex-1 text-sm">
-                      <p className="font-medium text-neutral-900">{product.name}</p>
+                    <div className="min-w-[8rem] flex-1 text-sm">
+                      <p className="truncate font-medium text-neutral-900">{product.name}</p>
                       <p className="text-neutral-500">{currency.format(product.price)} each</p>
                     </div>
-                    <div className="flex items-center rounded-md border border-neutral-200">
+                    <div className="flex shrink-0 items-center rounded-md border border-neutral-200">
                       <button
                         type="button"
                         onClick={() => updateQuantity(product.id, quantity - 1)}
@@ -354,13 +354,13 @@ export function AdminPosPage() {
                         +
                       </button>
                     </div>
-                    <p className="w-20 text-right text-sm font-medium text-neutral-900">
+                    <p className="w-16 shrink-0 text-right text-sm font-medium text-neutral-900 sm:w-20">
                       {currency.format(product.price * quantity)}
                     </p>
                     <button
                       type="button"
                       onClick={() => updateQuantity(product.id, 0)}
-                      className="rounded-md p-1.5 text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                      className="shrink-0 rounded-md p-1.5 text-neutral-400 hover:bg-red-50 hover:text-red-600"
                       aria-label={`Remove ${product.name}`}
                     >
                       <Icon path={ICON_PATHS.trash} className="h-4 w-4" />
@@ -709,9 +709,9 @@ export function AdminPosPage() {
       )}
 
       {showPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-lg bg-white p-6">
-            <div className="flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6">
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-lg bg-white p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <SectionHeading icon={ICON_PATHS.grid}>Select products</SectionHeading>
               <button
                 type="button"

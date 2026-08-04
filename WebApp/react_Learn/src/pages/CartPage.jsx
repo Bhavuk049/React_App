@@ -37,43 +37,45 @@ export function CartPage() {
 
       <ul className="mt-8 divide-y divide-neutral-200">
         {items.map(({ product, quantity }) => (
-          <li key={product.id} className="flex items-center gap-4 py-6">
+          <li key={product.id} className="flex flex-wrap items-center gap-4 py-6 sm:flex-nowrap">
             <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-neutral-100">
               <img src={resolveImageUrl(product.images?.[0])} alt={product.name} className="h-full w-full object-cover" />
             </div>
 
-            <div className="flex-1">
+            <div className="min-w-[140px] flex-1">
               <p className="font-medium text-neutral-900">{product.name}</p>
               <p className="text-sm text-neutral-500">{currency.format(product.price)}</p>
             </div>
 
-            <div className="flex items-center rounded-md border border-neutral-200 bg-white/60 backdrop-blur-md">
+            <div className="flex w-full items-center gap-4 sm:w-auto">
+              <div className="flex items-center rounded-md border border-neutral-200 bg-white/60 backdrop-blur-md">
+                <button
+                  onClick={() => updateQuantity(product.id, quantity - 1)}
+                  className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
+                >
+                  -
+                </button>
+                <span className="w-8 text-center text-sm">{quantity}</span>
+                <button
+                  onClick={() => updateQuantity(product.id, Math.min(product.stock, quantity + 1))}
+                  disabled={quantity >= product.stock}
+                  className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  +
+                </button>
+              </div>
+
+              <p className="w-24 text-right font-medium text-neutral-900">
+                {currency.format(product.price * quantity)}
+              </p>
+
               <button
-                onClick={() => updateQuantity(product.id, quantity - 1)}
-                className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
+                onClick={() => handleRemove(product.id, product.name)}
+                className="text-sm text-neutral-400 hover:text-neutral-700"
               >
-                -
-              </button>
-              <span className="w-8 text-center text-sm">{quantity}</span>
-              <button
-                onClick={() => updateQuantity(product.id, Math.min(product.stock, quantity + 1))}
-                disabled={quantity >= product.stock}
-                className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                +
+                Remove
               </button>
             </div>
-
-            <p className="w-24 text-right font-medium text-neutral-900">
-              {currency.format(product.price * quantity)}
-            </p>
-
-            <button
-              onClick={() => handleRemove(product.id, product.name)}
-              className="text-sm text-neutral-400 hover:text-neutral-700"
-            >
-              Remove
-            </button>
           </li>
         ))}
       </ul>

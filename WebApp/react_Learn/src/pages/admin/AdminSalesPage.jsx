@@ -77,7 +77,7 @@ export function AdminSalesPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Sales</h1>
           <p className="mt-1 text-sm text-neutral-500">Online orders and in-store (POS) sales together.</p>
@@ -90,7 +90,7 @@ export function AdminSalesPage() {
         </Link>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-4">
+      <div className="mt-6 flex flex-wrap items-end gap-3 sm:gap-4">
         <div>
           <label className="block text-sm font-medium text-neutral-700">Channel</label>
           <select
@@ -157,7 +157,7 @@ export function AdminSalesPage() {
           </>
         )}
 
-        <div className="ml-auto">
+        <div className="sm:ml-auto">
           <label className="block text-sm font-medium text-neutral-700">Per page</label>
           <select
             value={pageSize}
@@ -180,7 +180,7 @@ export function AdminSalesPage() {
         <p className="mt-1 text-2xl font-semibold text-neutral-900">{currency.format(totalAmount)}</p>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-lg border border-neutral-200 bg-white">
+      <div className="mt-6 overflow-x-auto rounded-lg border border-neutral-200 bg-white">
         <table className="min-w-full divide-y divide-neutral-200 text-sm">
           <thead className="bg-neutral-50 text-left text-neutral-500">
             <tr>
@@ -270,7 +270,7 @@ export function AdminSalesPage() {
       </div>
 
       {pagination.totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-sm text-neutral-600">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
           <p>
             Page {pagination.page} of {pagination.totalPages} — {pagination.total} sales
           </p>

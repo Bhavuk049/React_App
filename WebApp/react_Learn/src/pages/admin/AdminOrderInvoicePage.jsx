@@ -29,22 +29,24 @@ export function AdminOrderInvoicePage() {
           Print / Save as PDF
         </button>
       </div>
-      <InvoiceDocument
-        order={order}
-        settings={settings}
-        customer={
-          order.user
-            ? {
-                name: [order.user.firstName, order.user.lastName].filter(Boolean).join(" ") || order.user.email,
-                email: order.user.email,
-                phone: order.user.phone,
-              }
-            : {
-                name: order.guestName || "Walk-in customer",
-                phone: order.guestPhone,
-              }
-        }
-      />
+      <div className="overflow-x-auto px-4 print:overflow-visible print:px-0">
+        <InvoiceDocument
+          order={order}
+          settings={settings}
+          customer={
+            order.user
+              ? {
+                  name: [order.user.firstName, order.user.lastName].filter(Boolean).join(" ") || order.user.email,
+                  email: order.user.email,
+                  phone: order.user.phone,
+                }
+              : {
+                  name: order.guestName || "Walk-in customer",
+                  phone: order.guestPhone,
+                }
+          }
+        />
+      </div>
     </div>
   );
 }

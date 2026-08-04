@@ -19,7 +19,7 @@ function MonthlyEarningsChart({ chart, loading, onPrevMonth, onNextMonth }) {
   const maxTotal = Math.max(1, ...days.map((d) => d.total));
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-6">
+    <div className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-neutral-900">Monthly earnings</p>
@@ -111,30 +111,30 @@ export function AdminDashboard() {
   return (
     <div>
       <h1 className="text-xl font-semibold text-neutral-900">Dashboard</h1>
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-neutral-200 bg-white p-6">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+        <div className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <p className="text-sm text-neutral-500">Today's sales</p>
-          <p className="mt-2 text-3xl font-semibold text-neutral-900">
+          <p className="mt-2 text-2xl font-semibold text-neutral-900 sm:text-3xl">
             {currency.format(dashboardStats?.todayTotal ?? 0)}
           </p>
         </div>
-        <div className="rounded-lg border border-neutral-200 bg-white p-6">
+        <div className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <p className="text-sm text-neutral-500">This week's sales</p>
-          <p className="mt-2 text-3xl font-semibold text-neutral-900">
+          <p className="mt-2 text-2xl font-semibold text-neutral-900 sm:text-3xl">
             {currency.format(dashboardStats?.weekTotal ?? 0)}
           </p>
         </div>
-        <div className="rounded-lg border border-neutral-200 bg-white p-6">
+        <div className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <p className="text-sm text-neutral-500">Total products</p>
-          <p className="mt-2 text-3xl font-semibold text-neutral-900">{stats.products}</p>
+          <p className="mt-2 text-2xl font-semibold text-neutral-900 sm:text-3xl">{stats.products}</p>
         </div>
-        <div className="rounded-lg border border-neutral-200 bg-white p-6">
+        <div className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <p className="text-sm text-neutral-500">Categories</p>
-          <p className="mt-2 text-3xl font-semibold text-neutral-900">{stats.categories}</p>
+          <p className="mt-2 text-2xl font-semibold text-neutral-900 sm:text-3xl">{stats.categories}</p>
         </div>
-        <div className="rounded-lg border border-neutral-200 bg-white p-6">
+        <div className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <p className="text-sm text-neutral-500">Total stock value</p>
-          <p className="mt-2 text-3xl font-semibold text-neutral-900">
+          <p className="mt-2 text-2xl font-semibold text-neutral-900 sm:text-3xl">
             {currency.format(dashboardStats?.totalStockValue ?? 0)}
           </p>
         </div>

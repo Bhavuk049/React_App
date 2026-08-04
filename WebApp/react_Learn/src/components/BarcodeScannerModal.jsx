@@ -64,9 +64,9 @@ export function BarcodeScannerModal({ onDetected, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-      <div className="w-full max-w-sm rounded-lg bg-white p-4">
+      <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-lg bg-white p-4">
         <h2 className="mb-3 text-base font-semibold text-neutral-900">Scan barcode</h2>
-        <div className="relative h-72 overflow-hidden rounded-md bg-neutral-900">
+        <div className="relative h-60 w-full overflow-hidden rounded-md bg-neutral-900 sm:h-72">
           <div id={SCANNER_REGION_ID} className="h-full w-full" />
           {starting && !error && (
             <p className="absolute inset-0 flex items-center justify-center text-sm text-neutral-300">

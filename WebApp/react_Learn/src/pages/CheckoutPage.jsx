@@ -234,17 +234,17 @@ export function CheckoutPage() {
           <section className="rounded-lg border border-neutral-200 bg-white p-6">
             <h2 className="text-base font-semibold text-neutral-900">Contact details</h2>
             <dl className="mt-3 space-y-1 text-sm text-neutral-600">
-              <div className="flex gap-2">
-                <dt className="font-medium text-neutral-900">Name:</dt>
-                <dd>{[user?.firstName, user?.lastName].filter(Boolean).join(" ") || "—"}</dd>
+              <div className="flex flex-wrap gap-x-2 gap-y-0.5">
+                <dt className="shrink-0 font-medium text-neutral-900">Name:</dt>
+                <dd className="min-w-0 break-words">{[user?.firstName, user?.lastName].filter(Boolean).join(" ") || "—"}</dd>
               </div>
-              <div className="flex gap-2">
-                <dt className="font-medium text-neutral-900">Email:</dt>
-                <dd>{user?.email}</dd>
+              <div className="flex flex-wrap gap-x-2 gap-y-0.5">
+                <dt className="shrink-0 font-medium text-neutral-900">Email:</dt>
+                <dd className="min-w-0 break-words">{user?.email}</dd>
               </div>
-              <div className="flex gap-2">
-                <dt className="font-medium text-neutral-900">Phone:</dt>
-                <dd>{user?.phone ?? "—"}</dd>
+              <div className="flex flex-wrap gap-x-2 gap-y-0.5">
+                <dt className="shrink-0 font-medium text-neutral-900">Phone:</dt>
+                <dd className="min-w-0 break-words">{user?.phone ?? "—"}</dd>
               </div>
             </dl>
           </section>

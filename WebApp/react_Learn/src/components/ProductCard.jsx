@@ -25,17 +25,17 @@ export function ProductCard({ product }) {
           </span>
         ) : (
           product.stock <= 5 && (
-            <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-1 text-xs font-medium text-white">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-              Only {product.stock} left — buy fast!
+            <span className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-1 truncate rounded-full bg-red-600 px-2.5 py-1 text-xs font-medium text-white">
+              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-white" />
+              <span className="truncate">Only {product.stock} left — buy fast!</span>
             </span>
           )
         )}
       </div>
       <div className="mt-3 space-y-1">
-        <p className="text-sm text-neutral-500">{product.category?.name}</p>
-        <h3 className="text-sm font-medium text-neutral-900">{product.name}</h3>
-        <div className="flex items-center gap-2">
+        <p className="truncate text-sm text-neutral-500">{product.category?.name}</p>
+        <h3 className="line-clamp-2 text-sm font-medium text-neutral-900">{product.name}</h3>
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-neutral-900">{currency.format(product.price)}</span>
           {hasDiscount && (
             <span className="text-sm text-neutral-400 line-through">

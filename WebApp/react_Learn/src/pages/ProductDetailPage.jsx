@@ -81,7 +81,7 @@ export function ProductDetailPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
         <div>
           <div className="aspect-square overflow-hidden rounded-2xl bg-neutral-100">
             <img
@@ -91,7 +91,7 @@ export function ProductDetailPage() {
             />
           </div>
           {product.images?.length > 1 && (
-            <div className="mt-4 flex gap-3">
+            <div className="mt-4 flex flex-wrap gap-3">
               {product.images.map((image, index) => (
                 <button
                   key={image}

@@ -35,7 +35,7 @@ export function AdminUserDetailPage() {
       </h1>
 
       <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <section className="rounded-lg border border-neutral-200 bg-white p-6">
+        <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <h2 className="text-base font-semibold text-neutral-900">Profile</h2>
           <dl className="mt-3 space-y-1 text-sm">
             <div className="flex gap-2">
@@ -61,7 +61,7 @@ export function AdminUserDetailPage() {
           </dl>
         </section>
 
-        <section className="rounded-lg border border-neutral-200 bg-white p-6">
+        <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <h2 className="text-base font-semibold text-neutral-900">Addresses</h2>
           {user.addresses.length === 0 ? (
             <p className="mt-3 text-sm text-neutral-500">No addresses saved.</p>
@@ -86,7 +86,8 @@ export function AdminUserDetailPage() {
       </div>
 
       <section className="mt-6 rounded-lg border border-neutral-200 bg-white">
-        <h2 className="border-b border-neutral-200 p-6 pb-4 text-base font-semibold text-neutral-900">Orders</h2>
+        <h2 className="border-b border-neutral-200 p-4 pb-4 text-base font-semibold text-neutral-900 sm:p-6 sm:pb-4">Orders</h2>
+        <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-neutral-200 text-sm">
           <thead className="bg-neutral-50 text-left text-neutral-500">
             <tr>
@@ -136,6 +137,7 @@ export function AdminUserDetailPage() {
             )}
           </tbody>
         </table>
+        </div>
       </section>
     </div>
   );

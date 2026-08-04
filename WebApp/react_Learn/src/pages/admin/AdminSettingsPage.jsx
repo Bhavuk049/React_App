@@ -228,7 +228,7 @@ export function AdminSettingsPage() {
 
       <form onSubmit={handleSubmit} className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+          <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
             <SectionHeading icon={ICON_PATHS.idCard} iconClassName="bg-sky-50 text-sky-600">
               Support contact
             </SectionHeading>
@@ -257,7 +257,7 @@ export function AdminSettingsPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+          <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
             <SectionHeading icon={ICON_PATHS.tag} iconClassName="bg-amber-50 text-amber-600">
               Shop address
             </SectionHeading>
@@ -341,8 +341,8 @@ export function AdminSettingsPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-neutral-200 bg-white p-6">
-            <div className="flex items-center justify-between">
+          <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <SectionHeading icon={ICON_PATHS.megaphone} iconClassName="bg-rose-50 text-rose-600">
                 Promo bar
               </SectionHeading>
@@ -399,7 +399,7 @@ export function AdminSettingsPage() {
             )}
           </section>
 
-          <section className="rounded-lg border border-neutral-200 bg-white p-6">
+          <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
             <SectionHeading icon={ICON_PATHS.share} iconClassName="bg-pink-50 text-pink-600">
               Social media
             </SectionHeading>
@@ -504,7 +504,7 @@ export function AdminSettingsPage() {
         </div>
       </form>
 
-      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
+      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
         <SectionHeading icon={ICON_PATHS.info} iconClassName="bg-violet-50 text-violet-600">
           Legal pages
         </SectionHeading>
@@ -513,7 +513,7 @@ export function AdminSettingsPage() {
         </p>
         <ul className="mt-4 divide-y divide-neutral-100">
           {legalPages.map((page) => (
-            <li key={page.slug} className="flex items-center justify-between py-3">
+            <li key={page.slug} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <div>
                 <p className="text-sm font-medium text-neutral-900">{page.title}</p>
                 <p className="text-xs text-neutral-400">/{page.slug}</p>

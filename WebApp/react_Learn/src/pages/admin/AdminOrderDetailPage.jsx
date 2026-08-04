@@ -123,7 +123,7 @@ export function AdminOrderDetailPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button onClick={() => navigate(-1)} className="text-sm font-medium text-neutral-600 hover:text-neutral-900">
           ← Back
         </button>
@@ -139,7 +139,7 @@ export function AdminOrderDetailPage() {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold text-neutral-900">Order #{order.id.slice(0, 8).toUpperCase()}</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span
             className={`rounded-full px-3 py-1 text-xs font-medium ${
               order.channel === "POS" ? "bg-neutral-800 text-white" : "bg-sky-100 text-sky-700"
@@ -161,7 +161,7 @@ export function AdminOrderDetailPage() {
         {new Date(order.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
       </p>
 
-      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
+      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
         <h2 className="text-base font-semibold text-neutral-900">Order status</h2>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <select
@@ -186,7 +186,7 @@ export function AdminOrderDetailPage() {
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       </section>
 
-      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
+      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
         <h2 className="text-base font-semibold text-neutral-900">Payment</h2>
         <label className="mt-3 flex items-center gap-2 text-sm text-neutral-700">
           <input type="checkbox" checked={order.isPaid} onChange={(e) => setPendingPaid(e.target.checked)} />
@@ -206,7 +206,7 @@ export function AdminOrderDetailPage() {
         )}
       </section>
 
-      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
+      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
         <h2 className="text-base font-semibold text-neutral-900">Shipping &amp; tracking</h2>
         <form onSubmit={handleTrackingSubmit} className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -245,7 +245,7 @@ export function AdminOrderDetailPage() {
 
           {trackingError && <p className="text-sm text-red-600 sm:col-span-2">{trackingError}</p>}
 
-          <div className="flex items-center gap-3 sm:col-span-2">
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <button
               type="submit"
               disabled={trackingSaving}
@@ -259,7 +259,7 @@ export function AdminOrderDetailPage() {
       </section>
 
       <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <section className="rounded-lg border border-neutral-200 bg-white p-6">
+        <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <h2 className="text-base font-semibold text-neutral-900">Customer</h2>
           {order.user ? (
             <dl className="mt-3 space-y-1 text-sm">
@@ -295,7 +295,7 @@ export function AdminOrderDetailPage() {
           )}
         </section>
 
-        <section className="rounded-lg border border-neutral-200 bg-white p-6">
+        <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
           <h2 className="text-base font-semibold text-neutral-900">
             {order.deliveryMethod === "PICKUP" ? "Pickup from store" : "Delivery address"}
           </h2>
@@ -319,9 +319,10 @@ export function AdminOrderDetailPage() {
         </section>
       </div>
 
-      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">
+      <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
         <h2 className="text-base font-semibold text-neutral-900">Items ({totalUnits} unit{totalUnits === 1 ? "" : "s"})</h2>
-        <table className="mt-4 min-w-full divide-y divide-neutral-200 text-sm">
+        <div className="mt-4 overflow-x-auto">
+        <table className="min-w-full divide-y divide-neutral-200 text-sm">
           <thead className="text-left text-neutral-500">
             <tr>
               <th className="py-2 font-medium">Product</th>
@@ -358,6 +359,7 @@ export function AdminOrderDetailPage() {
             ))}
           </tbody>
         </table>
+        </div>
 
         <div className="mt-4 space-y-1 border-t border-neutral-200 pt-4 text-sm">
           <div className="flex justify-between text-neutral-500">

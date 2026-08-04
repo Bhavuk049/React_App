@@ -23,14 +23,14 @@ export function PromoBar() {
   }
 
   return (
-    <div className="flex items-center justify-center gap-3 overflow-hidden bg-rose-100 px-4 py-2 text-sm font-medium text-rose-700">
-      <button onClick={() => go(-1)} aria-label="Previous message" className="text-rose-400 hover:text-rose-600">
+    <div className="flex items-center justify-center gap-2 overflow-hidden bg-rose-100 px-3 py-2 text-sm font-medium text-rose-700 sm:gap-3 sm:px-4">
+      <button onClick={() => go(-1)} aria-label="Previous message" className="shrink-0 text-rose-400 hover:text-rose-600">
         <Icon path={ICON_PATHS.chevronLeft} className="h-4 w-4" />
       </button>
-      <span key={index % messages.length} className="animate-promo-fade">
+      <span key={index % messages.length} className="min-w-0 flex-1 truncate text-center animate-promo-fade">
         {messages[index % messages.length]}
       </span>
-      <button onClick={() => go(1)} aria-label="Next message" className="text-rose-400 hover:text-rose-600">
+      <button onClick={() => go(1)} aria-label="Next message" className="shrink-0 text-rose-400 hover:text-rose-600">
         <Icon path={ICON_PATHS.chevronRight} className="h-4 w-4" />
       </button>
     </div>
