@@ -119,7 +119,11 @@ export function AdminProductDetailPage() {
             <div className="flex gap-2">
               <dt className="font-medium text-neutral-700">Purchase price:</dt>
               <dd className="text-neutral-600">
-                {product.purchasePrice ? currency.format(product.purchasePrice) : "—"}
+                {product.purchasePrice
+                  ? `${currency.format(product.purchasePrice)} (GST ${
+                      product.purchaseGstInclusive ? "included" : "added on top"
+                    })`
+                  : "—"}
               </dd>
             </div>
             <div className="flex gap-2">

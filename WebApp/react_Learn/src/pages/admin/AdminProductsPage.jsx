@@ -41,6 +41,7 @@ const emptyForm = {
   description: "",
   price: "",
   purchasePrice: "",
+  purchaseGstInclusive: true,
   compareAtPrice: "",
   stock: "0",
   categoryId: "",
@@ -138,6 +139,7 @@ export function AdminProductsPage() {
       description: product.description,
       price: String(product.price),
       purchasePrice: product.purchasePrice ? String(product.purchasePrice) : "",
+      purchaseGstInclusive: product.purchaseGstInclusive,
       compareAtPrice: product.compareAtPrice ? String(product.compareAtPrice) : "",
       stock: String(product.stock),
       categoryId: product.categoryId,
@@ -193,7 +195,10 @@ export function AdminProductsPage() {
     formData.append("gstInclusive", String(form.gstInclusive));
     formData.append("isFeatured", String(form.isFeatured));
     if (form.compareAtPrice) formData.append("compareAtPrice", form.compareAtPrice);
-    if (form.purchasePrice) formData.append("purchasePrice", form.purchasePrice);
+    if (form.purchasePrice) {
+      formData.append("purchasePrice", form.purchasePrice);
+      formData.append("purchaseGstInclusive", String(form.purchaseGstInclusive));
+    }
     if (editingId) formData.append("existingImages", JSON.stringify(existingImages));
     newImageFiles.forEach((file) => formData.append("images", file));
 
@@ -384,6 +389,16 @@ export function AdminProductsPage() {
                       onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })}
                       className={fieldClass}
                     />
+                    {form.purchasePrice !== "" && (
+                      <select
+                        value={form.purchaseGstInclusive ? "inclusive" : "exclusive"}
+                        onChange={(e) => setForm({ ...form, purchaseGstInclusive: e.target.value === "inclusive" })}
+                        className={`${fieldClass} mt-2`}
+                      >
+                        <option value="inclusive">GST included in purchase price</option>
+                        <option value="exclusive">GST excluded from purchase price</option>
+                      </select>
+                    )}
                   </div>
                   <div>
                     <label className={labelClass}>Compare-at price</label>

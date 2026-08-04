@@ -169,6 +169,7 @@ model Product {
   description    String
   price          Decimal  @db.Decimal(10, 2)
   purchasePrice  Decimal? @db.Decimal(10, 2)
+  purchaseGstInclusive Boolean @default(true)
   compareAtPrice Decimal? @db.Decimal(10, 2)
   stock          Int      @default(0)
   images         String[]

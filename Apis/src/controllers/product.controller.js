@@ -17,6 +17,7 @@ const productSchema = z.object({
   description: z.string().min(1),
   price: z.coerce.number().positive(),
   purchasePrice: z.coerce.number().min(0).optional(),
+  purchaseGstInclusive: booleanString,
   compareAtPrice: z.coerce.number().positive().optional(),
   stock: z.coerce.number().int().min(0).optional(),
   barcode: z.string().trim().max(64).optional(),
