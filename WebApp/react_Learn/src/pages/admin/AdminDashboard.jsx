@@ -138,6 +138,12 @@ export function AdminDashboard() {
             {currency.format(dashboardStats?.totalStockValue ?? 0)}
           </p>
         </div>
+        <div className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
+          <p className="text-sm text-neutral-500">Total stock purchase value</p>
+          <p className="mt-2 text-2xl font-semibold text-neutral-900 sm:text-3xl">
+            {currency.format(dashboardStats?.totalStockPurchaseValue ?? 0)}
+          </p>
+        </div>
       </div>
 
       <div className="mt-4">

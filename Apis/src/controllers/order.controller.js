@@ -498,10 +498,19 @@ export async function adminDashboardStats(req, res) {
       where: { createdAt: { gte: chartMonthStart, lt: chartMonthEnd } },
       select: { total: true, createdAt: true },
     }),
-    prisma.product.findMany({ where: { isDeleted: false }, select: { stock: true, price: true } }),
+    prisma.product.findMany({
+      where: { isDeleted: false },
+      select: { stock: true, price: true, purchasePrice: true },
+    }),
   ]);
 
   const totalStockValue = products.reduce((sum, product) => sum + product.stock * Number(product.price), 0);
+  // Products without a purchase price on file contribute 0 here rather than falling
+  // back to sale price — an unknown cost shouldn't be invented as if it were known.
+  const totalStockPurchaseValue = products.reduce(
+    (sum, product) => sum + (product.purchasePrice !== null ? product.stock * Number(product.purchasePrice) : 0),
+    0,
+  );
 
   const dailyTotals = new Map();
   for (let i = 0; i < totalDaysInMonth; i += 1) {
@@ -518,6 +527,7 @@ export async function adminDashboardStats(req, res) {
     todayTotal: todayAgg._sum.total ?? 0,
     weekTotal: weekAgg._sum.total ?? 0,
     totalStockValue,
+    totalStockPurchaseValue,
     chart: {
       monthOffset,
       startDate: toDateString(chartMonthStart),
