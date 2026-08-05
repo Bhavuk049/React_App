@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAdminListOrdersQuery } from "../../store/api/ordersApi.js";
 import { paymentMethodLabel, splitPaymentSummary } from "../../utils/paymentMethods.js";
 import { DATE_RANGE_PRESETS, getPresetDateRange } from "../../utils/dateRanges.js";
+import { formatDateTime } from "../../utils/formatDate.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const PAGE_SIZE_OPTIONS = ["10", "20", "50", "all"];
@@ -260,7 +261,7 @@ export function AdminSalesPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-neutral-500">
-                    {new Date(order.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                    {formatDateTime(order.createdAt)}
                   </td>
                 </tr>
               ))

@@ -611,6 +611,10 @@ export async function adminUpdateOrderStatus(req, res) {
   res.json({ order });
 }
 
+// These derive calendar-day/month boundaries from the server process's local timezone
+// (getFullYear/getMonth/getDate), which is why the TZ env var must be set to Asia/Kolkata
+// in production — the business only operates in India, and without it a container
+// defaulting to UTC would bucket "today"/"this month" 5:30 hours off from IST.
 function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
@@ -731,11 +735,14 @@ export async function adminListOrders(req, res) {
   const where = {
     ...(channel ? { channel } : {}),
     ...(status ? { status } : {}),
+    // startDate/endDate are IST calendar days (from the admin's browser) — anchor them with
+    // the IST offset, not UTC, or the day boundary drifts by 5:30 and misfiles orders placed
+    // near midnight IST into the adjacent day.
     ...(startDate || endDate
       ? {
           createdAt: {
-            ...(startDate ? { gte: new Date(`${startDate}T00:00:00.000Z`) } : {}),
-            ...(endDate ? { lte: new Date(`${endDate}T23:59:59.999Z`) } : {}),
+            ...(startDate ? { gte: new Date(`${startDate}T00:00:00.000+05:30`) } : {}),
+            ...(endDate ? { lte: new Date(`${endDate}T23:59:59.999+05:30`) } : {}),
           },
         }
       : {}),

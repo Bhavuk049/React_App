@@ -3,6 +3,7 @@ import { useAdminGetProductQuery } from "../../store/api/productsApi.js";
 import { resolveImageUrl, handleImageError, DEFAULT_PRODUCT_IMAGE } from "../../utils/images.js";
 import { Icon, SectionHeading } from "../../components/Icon.jsx";
 import { ICON_PATHS } from "../../utils/iconPaths.js";
+import { formatDateTime } from "../../utils/formatDate.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
@@ -215,7 +216,7 @@ export function AdminProductDetailPage() {
               productLogs.map((entry) => (
                 <tr key={`${entry.type}-${entry.id}`}>
                   <td className="px-4 py-3 text-neutral-500">
-                    {new Date(entry.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                    {formatDateTime(entry.createdAt)}
                   </td>
                   <td className="px-4 py-3">
                     <span

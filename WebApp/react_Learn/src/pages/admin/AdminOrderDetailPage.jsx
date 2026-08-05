@@ -8,6 +8,7 @@ import {
 } from "../../store/api/ordersApi.js";
 import { ConfirmModal } from "../../components/ConfirmModal.jsx";
 import { paymentMethodLabel, splitPaymentSummary } from "../../utils/paymentMethods.js";
+import { formatDateTime } from "../../utils/formatDate.js";
 import { resolveImageUrl, handleImageError } from "../../utils/images.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
@@ -158,7 +159,7 @@ export function AdminOrderDetailPage() {
         </div>
       </div>
       <p className="mt-1 text-sm text-neutral-500">
-        {new Date(order.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+        {formatDateTime(order.createdAt)}
       </p>
 
       <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">

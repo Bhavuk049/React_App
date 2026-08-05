@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useListMyOrdersQuery } from "../store/api/ordersApi.js";
 import { paymentMethodLabel, splitPaymentSummary } from "../utils/paymentMethods.js";
+import { formatDateTime } from "../utils/formatDate.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
@@ -48,7 +49,7 @@ export function OrdersPage() {
                 <div>
                   <p className="font-medium text-neutral-900">Order #{order.id.slice(0, 8).toUpperCase()}</p>
                   <p className="text-sm text-neutral-500">
-                    {new Date(order.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                    {formatDateTime(order.createdAt)}
                   </p>
                 </div>
                 <span className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLES[order.status] ?? "bg-neutral-100 text-neutral-600"}`}>

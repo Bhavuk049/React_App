@@ -17,7 +17,7 @@ const EMPTY_COUPONS = [];
 const DEFAULT_PAGINATION = { page: 1, pageSize: 10, total: 0, totalPages: 1 };
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
-const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
+const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 
 const emptyForm = {
   code: "",

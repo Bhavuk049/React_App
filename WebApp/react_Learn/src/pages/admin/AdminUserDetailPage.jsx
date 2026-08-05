@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAdminGetUserQuery } from "../../store/api/usersApi.js";
 import { paymentMethodLabel } from "../../utils/paymentMethods.js";
+import { formatDate, formatDateTime } from "../../utils/formatDate.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
@@ -56,7 +57,7 @@ export function AdminUserDetailPage() {
             </div>
             <div className="flex gap-2">
               <dt className="font-medium text-neutral-700">Joined:</dt>
-              <dd className="text-neutral-600">{new Date(user.createdAt).toLocaleDateString("en-IN")}</dd>
+              <dd className="text-neutral-600">{formatDate(user.createdAt)}</dd>
             </div>
           </dl>
         </section>
@@ -130,7 +131,7 @@ export function AdminUserDetailPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-neutral-500">
-                    {new Date(order.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                    {formatDateTime(order.createdAt)}
                   </td>
                 </tr>
               ))

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAdminListUsersQuery } from "../../store/api/usersApi.js";
 import { PaginationControls } from "../../components/PaginationControls.jsx";
 import { SortableHeader } from "../../components/SortableHeader.jsx";
+import { formatDate } from "../../utils/formatDate.js";
 
 const EMPTY_USERS = [];
 const DEFAULT_PAGINATION = { page: 1, pageSize: 10, total: 0, totalPages: 1 };
@@ -75,7 +76,7 @@ export function AdminUsersPage() {
                 </td>
                 <td className="px-4 py-3 text-neutral-500">{u._count.addresses}</td>
                 <td className="px-4 py-3 text-neutral-500">
-                  {new Date(u.createdAt).toLocaleDateString("en-IN")}
+                  {formatDate(u.createdAt)}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <Link to={`/admin/users/${u.id}`} className="font-medium text-neutral-600 hover:text-neutral-900">

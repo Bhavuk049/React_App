@@ -6,11 +6,14 @@ import { useAdminDashboardStatsQuery } from "../../store/api/ordersApi.js";
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const exactCurrency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const compactCurrency = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
-const monthLabelFormat = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" });
-const fullDateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
+// These format a plain "YYYY-MM-DD" calendar date (already the correct IST day, per the
+// backend), not a real instant — pinning both parse and format to UTC stops the day from
+// shifting based on the viewing device's own timezone.
+const monthLabelFormat = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
+const fullDateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function parseDate(dateString) {
-  return new Date(`${dateString}T00:00:00`);
+  return new Date(`${dateString}T00:00:00Z`);
 }
 
 function MonthlyEarningsChart({ chart, loading, onPrevMonth, onNextMonth }) {
@@ -89,7 +92,7 @@ function MonthlyEarningsChart({ chart, loading, onPrevMonth, onNextMonth }) {
                         style={{ height: `${heightPct}%`, minHeight: day.total > 0 ? "4px" : "1px" }}
                       />
                     </div>
-                    <p className="mt-2 text-[10px] font-medium text-neutral-400">{parseDate(day.date).getDate()}</p>
+                    <p className="mt-2 text-[10px] font-medium text-neutral-400">{parseDate(day.date).getUTCDate()}</p>
                   </div>
                 );
               })}

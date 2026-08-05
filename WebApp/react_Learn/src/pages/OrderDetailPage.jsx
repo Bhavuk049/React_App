@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useGetMyOrderQuery } from "../store/api/ordersApi.js";
 import { paymentMethodLabel, splitPaymentSummary } from "../utils/paymentMethods.js";
 import { resolveImageUrl, handleImageError } from "../utils/images.js";
+import { formatDateTime } from "../utils/formatDate.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
@@ -59,7 +60,7 @@ export function OrderDetailPage() {
         </span>
       </div>
       <p className="mt-1 text-sm text-neutral-500">
-        {new Date(order.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+        {formatDateTime(order.createdAt)}
       </p>
 
       <section className="mt-6 rounded-lg border border-neutral-200 bg-white p-6">

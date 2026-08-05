@@ -1,4 +1,5 @@
 import { paymentMethodLabel, splitPaymentSummary } from "../utils/paymentMethods.js";
+import { formatDateLong } from "../utils/formatDate.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
 
@@ -48,7 +49,7 @@ export function InvoiceDocument({ order, settings, customer }) {
           <h2 className="text-lg font-semibold text-neutral-900">Invoice</h2>
           <p className="mt-1 text-neutral-600">Order #{order.id.slice(0, 8).toUpperCase()}</p>
           <p className="text-neutral-600">
-            {new Date(order.createdAt).toLocaleDateString("en-IN", { dateStyle: "long" })}
+            {formatDateLong(order.createdAt)}
           </p>
           <p className="text-neutral-600">
             Payment: {order.splitPayments?.length ? splitPaymentSummary(order.splitPayments) : paymentMethodLabel(order.paymentMethod)}
