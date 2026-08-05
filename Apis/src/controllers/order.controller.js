@@ -1,46 +1,65 @@
+import crypto from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { razorpay } from "../lib/razorpay.js";
 import { resolveCoupon } from "./coupon.controller.js";
 
-const checkoutSchema = z
-  .object({
-    deliveryMethod: z.enum(["HOME_DELIVERY", "PICKUP"]).default("HOME_DELIVERY"),
-    addressId: z.string().uuid().optional(),
-    contactPhone: z.string().regex(/^\d{10}$/, "Enter a 10-digit phone number").optional(),
-    paymentMethod: z.enum(["COD", "UPI", "CARD"]),
-    couponCode: z.string().trim().min(1).optional(),
-    items: z
-      .array(
-        z.object({
-          productId: z.string().uuid(),
-          quantity: z.coerce.number().int().min(1),
-        }),
-      )
-      .min(1),
-  })
-  .refine((data) => data.deliveryMethod !== "HOME_DELIVERY" || !!data.addressId, {
-    message: "Select a delivery address",
-    path: ["addressId"],
-  })
-  .refine((data) => data.deliveryMethod !== "PICKUP" || !!data.contactPhone, {
-    message: "Enter a 10-digit phone number",
-    path: ["contactPhone"],
-  });
+function withCheckoutRefinements(schema) {
+  return schema
+    .refine((data) => data.deliveryMethod !== "HOME_DELIVERY" || !!data.addressId, {
+      message: "Select a delivery address",
+      path: ["addressId"],
+    })
+    .refine((data) => data.deliveryMethod !== "PICKUP" || !!data.contactPhone, {
+      message: "Enter a 10-digit phone number",
+      path: ["contactPhone"],
+    });
+}
+
+const checkoutItemsBase = z.object({
+  deliveryMethod: z.enum(["HOME_DELIVERY", "PICKUP"]).default("HOME_DELIVERY"),
+  addressId: z.string().uuid().optional(),
+  contactPhone: z.string().regex(/^\d{10}$/, "Enter a 10-digit phone number").optional(),
+  couponCode: z.string().trim().min(1).optional(),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().uuid(),
+        quantity: z.coerce.number().int().min(1),
+      }),
+    )
+    .min(1),
+});
+
+// COD has nothing to verify, so it's created immediately. ONLINE (Razorpay) orders go
+// through createRazorpayCheckoutOrder + confirmRazorpayOrder below instead — no Order row
+// (and no stock decrement) exists until the payment signature is verified, so a cancelled
+// or failed payment simply leaves nothing behind.
+const codCheckoutSchema = withCheckoutRefinements(checkoutItemsBase);
+const razorpayCheckoutSchema = withCheckoutRefinements(checkoutItemsBase);
+const razorpayConfirmSchema = withCheckoutRefinements(
+  checkoutItemsBase.extend({
+    razorpay_order_id: z.string().min(1),
+    razorpay_payment_id: z.string().min(1),
+    razorpay_signature: z.string().min(1),
+  }),
+);
 
 const USER_SELECT = { id: true, email: true, firstName: true, lastName: true, phone: true };
+const ORDER_INCLUDE = { items: true, address: true, couponRedemption: { include: { coupon: true } } };
+// Razorpay identifiers are admin-only (see AdminOrderDetailPage) — customer-facing order
+// responses omit them rather than just hiding them in the customer-facing UI.
+const RAZORPAY_FIELDS_OMIT = { razorpayOrderId: true, razorpayPaymentId: true, razorpaySignature: true };
 
-export async function createOrder(req, res) {
-  const { deliveryMethod, addressId, contactPhone, paymentMethod, couponCode, items } = checkoutSchema.parse(
-    req.body,
-  );
-
-  if (deliveryMethod === "HOME_DELIVERY") {
-    const address = await prisma.address.findUnique({ where: { id: addressId } });
-    if (!address || address.userId !== req.user.sub || address.isDeleted) {
-      return res.status(404).json({ error: "Address not found" });
-    }
+async function assertAddressOwnership(userId, deliveryMethod, addressId) {
+  if (deliveryMethod !== "HOME_DELIVERY") return;
+  const address = await prisma.address.findUnique({ where: { id: addressId } });
+  if (!address || address.userId !== userId || address.isDeleted) {
+    throw Object.assign(new Error("Address not found"), { status: 404 });
   }
+}
 
+async function assertItemsAvailable(items) {
   const products = await prisma.product.findMany({
     where: { id: { in: items.map((item) => item.productId) }, isDeleted: false },
   });
@@ -49,17 +68,23 @@ export async function createOrder(req, res) {
   for (const item of items) {
     const product = productById.get(item.productId);
     if (!product || !product.isActive) {
-      return res.status(400).json({ error: "One of the items in your cart is no longer available." });
+      throw Object.assign(new Error("One of the items in your cart is no longer available."), { status: 400 });
     }
     if (product.stock < item.quantity) {
-      return res.status(409).json({ error: `${product.name} only has ${product.stock} left in stock.` });
+      throw Object.assign(new Error(`${product.name} only has ${product.stock} left in stock.`), { status: 409 });
     }
   }
 
   const subtotal = items.reduce((sum, item) => sum + Number(productById.get(item.productId).price) * item.quantity, 0);
+  return { productById, subtotal };
+}
+
+export async function createOrder(req, res) {
+  const { deliveryMethod, addressId, contactPhone, couponCode, items } = codCheckoutSchema.parse(req.body);
+
+  await assertAddressOwnership(req.user.sub, deliveryMethod, addressId);
+  const { productById, subtotal } = await assertItemsAvailable(items);
   const shippingFee = 0;
-  // UPI/CARD are paid instantly (simulated); COD is unpaid until collected on delivery.
-  const isPaid = paymentMethod !== "COD";
 
   const order = await prisma.$transaction(async (tx) => {
     let discountAmount = 0;
@@ -80,8 +105,8 @@ export async function createOrder(req, res) {
         deliveryMethod,
         addressId: deliveryMethod === "HOME_DELIVERY" ? addressId : null,
         contactPhone: deliveryMethod === "PICKUP" ? contactPhone : null,
-        paymentMethod,
-        isPaid,
+        paymentMethod: "COD",
+        isPaid: false,
         subtotal,
         discountType: appliedCoupon?.discountType ?? null,
         discountValue: appliedCoupon?.discountValue ?? null,
@@ -109,7 +134,158 @@ export async function createOrder(req, res) {
             }
           : {}),
       },
-      include: { items: true, address: true, couponRedemption: { include: { coupon: true } } },
+      omit: RAZORPAY_FIELDS_OMIT,
+      include: ORDER_INCLUDE,
+    });
+
+    for (const item of items) {
+      await tx.product.update({
+        where: { id: item.productId },
+        data: { stock: { decrement: item.quantity } },
+      });
+    }
+
+    return created;
+  });
+
+  res.status(201).json({ order });
+}
+
+// Phase 1 of the online-payment flow: validate the cart/address/coupon and open a
+// Razorpay order for the computed total. Nothing is written to our own DB yet — no Order
+// row, no stock decrement — so if the customer cancels or the payment fails, there is
+// simply nothing to clean up.
+export async function createRazorpayCheckoutOrder(req, res) {
+  const { deliveryMethod, addressId, couponCode, items } = razorpayCheckoutSchema.parse(req.body);
+
+  await assertAddressOwnership(req.user.sub, deliveryMethod, addressId);
+  const { subtotal } = await assertItemsAvailable(items);
+
+  let discountAmount = 0;
+  if (couponCode) {
+    const result = await resolveCoupon(prisma, { code: couponCode, userId: req.user.sub, subtotal });
+    if (!result.ok) {
+      return res.status(400).json({ error: result.error });
+    }
+    discountAmount = result.discountAmount;
+  }
+  const total = Math.round((subtotal - discountAmount) * 100) / 100;
+
+  let razorpayOrder;
+  try {
+    razorpayOrder = await razorpay.orders.create({ amount: Math.round(total * 100), currency: "INR" });
+  } catch (err) {
+    return res.status(502).json({ error: "Could not start the payment. Please try again." });
+  }
+
+  res.json({
+    razorpayKeyId: process.env.RAZORPAY_KEY_ID,
+    razorpayOrder: { id: razorpayOrder.id, amount: razorpayOrder.amount, currency: razorpayOrder.currency },
+  });
+}
+
+// Phase 2: only reached once Razorpay has actually returned a payment + signature. The
+// signature is the cryptographic proof the payment succeeded (see Razorpay's docs) — only
+// after it checks out do we create the Order, already paid and confirmed, and decrement stock.
+export async function confirmRazorpayOrder(req, res) {
+  const {
+    deliveryMethod,
+    addressId,
+    contactPhone,
+    couponCode,
+    items,
+    razorpay_order_id,
+    razorpay_payment_id,
+    razorpay_signature,
+  } = razorpayConfirmSchema.parse(req.body);
+
+  const expectedSignature = crypto
+    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest("hex");
+
+  if (expectedSignature !== razorpay_signature) {
+    return res.status(400).json({ error: "Payment verification failed." });
+  }
+
+  const alreadyUsed = await prisma.order.findUnique({ where: { razorpayOrderId: razorpay_order_id } });
+  if (alreadyUsed) {
+    return res.status(409).json({ error: "This payment has already been used to place an order." });
+  }
+
+  await assertAddressOwnership(req.user.sub, deliveryMethod, addressId);
+  let productById;
+  let subtotal;
+  try {
+    ({ productById, subtotal } = await assertItemsAvailable(items));
+  } catch (err) {
+    // The payment already succeeded on Razorpay's side but we can no longer fulfill the
+    // cart (e.g. stock ran out while the customer was paying) — this needs a manual refund,
+    // so log the payment id clearly rather than silently losing track of it.
+    console.error(
+      `Razorpay payment ${razorpay_payment_id} (order ${razorpay_order_id}) succeeded but the order could not be created: ${err.message}. This needs a manual refund from the Razorpay dashboard.`,
+    );
+    return res.status(err.status ?? 500).json({
+      error: `${err.message} Your payment was received — contact support with payment ID ${razorpay_payment_id} for a refund.`,
+    });
+  }
+
+  const shippingFee = 0;
+
+  const order = await prisma.$transaction(async (tx) => {
+    let discountAmount = 0;
+    let appliedCoupon = null;
+    if (couponCode) {
+      const result = await resolveCoupon(tx, { code: couponCode, userId: req.user.sub, subtotal });
+      if (!result.ok) {
+        throw Object.assign(new Error(result.error), { status: 400 });
+      }
+      discountAmount = result.discountAmount;
+      appliedCoupon = result.coupon;
+    }
+    const total = Math.round((subtotal - discountAmount + shippingFee) * 100) / 100;
+
+    const created = await tx.order.create({
+      data: {
+        userId: req.user.sub,
+        deliveryMethod,
+        addressId: deliveryMethod === "HOME_DELIVERY" ? addressId : null,
+        contactPhone: deliveryMethod === "PICKUP" ? contactPhone : null,
+        paymentMethod: "ONLINE",
+        isPaid: true,
+        status: "CONFIRMED",
+        razorpayOrderId: razorpay_order_id,
+        razorpayPaymentId: razorpay_payment_id,
+        razorpaySignature: razorpay_signature,
+        subtotal,
+        discountType: appliedCoupon?.discountType ?? null,
+        discountValue: appliedCoupon?.discountValue ?? null,
+        discountAmount,
+        shippingFee,
+        total,
+        items: {
+          create: items.map((item) => {
+            const product = productById.get(item.productId);
+            return {
+              productId: product.id,
+              name: product.name,
+              price: product.price,
+              quantity: item.quantity,
+              gstRate: product.gstRate,
+              gstInclusive: product.gstInclusive,
+            };
+          }),
+        },
+        ...(appliedCoupon
+          ? {
+              couponRedemption: {
+                create: { couponId: appliedCoupon.id, userId: req.user.sub, discountAmount },
+              },
+            }
+          : {}),
+      },
+      omit: RAZORPAY_FIELDS_OMIT,
+      include: ORDER_INCLUDE,
     });
 
     for (const item of items) {
@@ -287,6 +463,7 @@ export async function createPosSale(req, res) {
 export async function listMyOrders(req, res) {
   const orders = await prisma.order.findMany({
     where: { userId: req.user.sub },
+    omit: RAZORPAY_FIELDS_OMIT,
     include: { address: true, items: true },
     orderBy: { createdAt: "desc" },
   });
@@ -297,6 +474,7 @@ export async function listMyOrders(req, res) {
 export async function getMyOrder(req, res) {
   const order = await prisma.order.findUnique({
     where: { id: req.params.id },
+    omit: RAZORPAY_FIELDS_OMIT,
     include: {
       address: true,
       items: { include: { product: { select: { images: true } } } },

@@ -405,6 +405,12 @@ export function AdminOrderDetailPage() {
               {order.splitPayments?.length ? splitPaymentSummary(order.splitPayments) : paymentMethodLabel(order.paymentMethod)}
             </span>
           </div>
+          {order.razorpayPaymentId && (
+            <div className="flex justify-between text-neutral-500">
+              <span>Razorpay payment ID</span>
+              <span className="font-medium text-neutral-700">{order.razorpayPaymentId}</span>
+            </div>
+          )}
         </div>
       </section>
 

@@ -4,20 +4,24 @@ import toast from "react-hot-toast";
 import { useAuth } from "../hooks/useAuth.js";
 import { useCart } from "../hooks/useCart.js";
 import { useListAddressesQuery } from "../store/api/usersApi.js";
-import { useCreateOrderMutation } from "../store/api/ordersApi.js";
+import {
+  useCreateOrderMutation,
+  useCreateRazorpayCheckoutOrderMutation,
+  useConfirmRazorpayOrderMutation,
+} from "../store/api/ordersApi.js";
 import { useValidateCouponMutation } from "../store/api/couponsApi.js";
 import { useGetSettingsQuery } from "../store/api/settingsApi.js";
 import { PhoneInput } from "../components/PhoneInput.jsx";
 import { FieldError } from "../components/FieldError.jsx";
 import { getFieldErrors } from "../utils/formErrors.js";
 import { resolveImageUrl, handleImageError } from "../utils/images.js";
+import { loadRazorpayScript } from "../utils/loadRazorpayScript.js";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
 const PAYMENT_METHODS = [
   { value: "COD", label: "Cash on delivery" },
-  { value: "UPI", label: "UPI" },
-  { value: "CARD", label: "Credit / debit card" },
+  { value: "ONLINE", label: "Razorpay (UPI / Card / Netbanking)" },
 ];
 
 const DELIVERY_METHODS = [
@@ -32,6 +36,8 @@ export function CheckoutPage() {
   const { data: addresses = [], isLoading: addressesLoading } = useListAddressesQuery();
   const { data: storeSettings } = useGetSettingsQuery();
   const [createOrder] = useCreateOrderMutation();
+  const [createRazorpayCheckoutOrder] = useCreateRazorpayCheckoutOrderMutation();
+  const [confirmRazorpayOrder] = useConfirmRazorpayOrderMutation();
   const [validateCoupon, { isLoading: applyingCoupon }] = useValidateCouponMutation();
 
   const [selectedAddressIdOverride, setSelectedAddressIdOverride] = useState("");
@@ -94,15 +100,26 @@ export function CheckoutPage() {
 
     setPlacing(true);
     try {
-      const order = await createOrder({
+      const checkoutPayload = {
         deliveryMethod,
         ...(deliveryMethod === "HOME_DELIVERY" ? { addressId: selectedAddressId } : { contactPhone }),
-        paymentMethod,
         ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
         items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
-      }).unwrap();
-      setPlacedOrder(order);
-      clearCart();
+      };
+
+      if (paymentMethod === "COD") {
+        const order = await createOrder(checkoutPayload).unwrap();
+        clearCart();
+        setPlacedOrder(order);
+        setPlacing(false);
+        return;
+      }
+
+      // ONLINE: nothing is created on our side yet — only a Razorpay order is opened for
+      // the computed total. The real order is only created once the payment is verified,
+      // so a cancelled or failed payment here leaves nothing behind to clean up.
+      const { razorpayKeyId, razorpayOrder } = await createRazorpayCheckoutOrder(checkoutPayload).unwrap();
+      await openRazorpayCheckout({ checkoutPayload, razorpayKeyId, razorpayOrder });
     } catch (err) {
       setFieldErrors(getFieldErrors(err));
       toast.error(err.data?.error ?? "Could not place your order.");
@@ -110,9 +127,64 @@ export function CheckoutPage() {
         setAppliedCoupon(null);
         setCouponError("Your coupon is no longer valid — please re-apply it.");
       }
-    } finally {
       setPlacing(false);
     }
+  }
+
+  async function openRazorpayCheckout({ checkoutPayload, razorpayKeyId, razorpayOrder }) {
+    const loaded = await loadRazorpayScript();
+    if (!loaded) {
+      toast.error("Could not load the payment gateway. Please try again.");
+      setPlacing(false);
+      return;
+    }
+
+    const razorpay = new window.Razorpay({
+      key: razorpayKeyId,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      order_id: razorpayOrder.id,
+      name: "TheUniqPick",
+      description: "Order payment",
+      prefill: {
+        name: [user?.firstName, user?.lastName].filter(Boolean).join(" "),
+        email: user?.email,
+        contact: user?.phone,
+      },
+      theme: { color: "#171717" },
+      handler: async (response) => {
+        try {
+          const order = await confirmRazorpayOrder({
+            ...checkoutPayload,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          }).unwrap();
+          clearCart();
+          setPlacedOrder(order);
+        } catch (err) {
+          toast.error(
+            err.data?.error ?? "Your payment succeeded but the order could not be placed. Please contact support.",
+          );
+        } finally {
+          setPlacing(false);
+        }
+      },
+      modal: {
+        // No order exists yet at this point (see comment above openRazorpayCheckout), so
+        // cancelling just closes the popup — nothing to roll back, cart stays intact.
+        ondismiss: () => {
+          setPlacing(false);
+          toast("Payment cancelled — no order was placed.");
+        },
+      },
+    });
+
+    razorpay.on("payment.failed", () => {
+      toast.error("Payment failed — no order was placed. You can try again.");
+    });
+
+    razorpay.open();
   }
 
   if (placedOrder) {
@@ -130,7 +202,11 @@ export function CheckoutPage() {
         <h1 className="mt-6 text-2xl font-semibold text-neutral-900">Order placed successfully!</h1>
         <p className="mt-2 text-sm text-neutral-500">
           Order #{placedOrder.id.slice(0, 8).toUpperCase()} — {currency.format(placedOrder.total)} —{" "}
-          {placedOrder.isPaid ? "paid" : placedOrder.deliveryMethod === "PICKUP" ? "pay at pickup" : "pay on delivery"}
+          {placedOrder.isPaid
+            ? "paid"
+            : placedOrder.deliveryMethod === "PICKUP"
+              ? "pay at pickup"
+              : "pay on delivery"}
         </p>
         {placedOrder.deliveryMethod === "PICKUP" && (
           <p className="mt-1 text-sm text-neutral-500">We'll notify you when it's ready for pickup at the store.</p>

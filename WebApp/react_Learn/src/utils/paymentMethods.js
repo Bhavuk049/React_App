@@ -1,5 +1,6 @@
 const PAYMENT_METHOD_LABELS = {
   COD: "COD",
+  ONLINE: "Online (Razorpay)",
   UPI: "UPI",
   UPI_PERSONAL: "UPI (Personal)",
   CARD: "Card",

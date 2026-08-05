@@ -7,6 +7,14 @@ export const ordersApi = apiSlice.injectEndpoints({
       transformResponse: (response) => response.order,
       invalidatesTags: ["Order"],
     }),
+    createRazorpayCheckoutOrder: builder.mutation({
+      query: (payload) => ({ url: "/orders/razorpay/checkout", method: "post", data: payload }),
+    }),
+    confirmRazorpayOrder: builder.mutation({
+      query: (payload) => ({ url: "/orders/razorpay/confirm", method: "post", data: payload }),
+      transformResponse: (response) => response.order,
+      invalidatesTags: ["Order"],
+    }),
     createPosSale: builder.mutation({
       query: (payload) => ({
         url: "/orders/pos",
@@ -81,6 +89,8 @@ export const ordersApi = apiSlice.injectEndpoints({
 
 export const {
   useCreateOrderMutation,
+  useCreateRazorpayCheckoutOrderMutation,
+  useConfirmRazorpayOrderMutation,
   useCreatePosSaleMutation,
   useListMyOrdersQuery,
   useGetMyOrderQuery,

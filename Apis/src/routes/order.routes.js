@@ -6,8 +6,10 @@ import {
   adminUpdateOrderPaymentStatus,
   adminUpdateOrderStatus,
   adminUpdateOrderTracking,
+  confirmRazorpayOrder,
   createOrder,
   createPosSale,
+  createRazorpayCheckoutOrder,
   getMyOrder,
   listMyOrders,
 } from "../controllers/order.controller.js";
@@ -17,6 +19,8 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 const router = Router();
 
 router.post("/", requireAuth, asyncHandler(createOrder));
+router.post("/razorpay/checkout", requireAuth, asyncHandler(createRazorpayCheckoutOrder));
+router.post("/razorpay/confirm", requireAuth, asyncHandler(confirmRazorpayOrder));
 router.post("/pos", requireAuth, requireAdmin, asyncHandler(createPosSale));
 router.get("/me", requireAuth, asyncHandler(listMyOrders));
 router.get("/me/:id", requireAuth, asyncHandler(getMyOrder));
