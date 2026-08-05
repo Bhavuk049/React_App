@@ -14,6 +14,12 @@ function getTransporter() {
       port: Number(SMTP_PORT),
       secure: Number(SMTP_PORT) === 465,
       auth: { user: SMTP_USER, pass: SMTP_PASS },
+      // Railway's network has no outbound route to Gmail's IPv6 SMTP address, which
+      // otherwise hangs the connection until nodemailer's default 2-minute timeout.
+      family: 4,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 10_000,
     });
     usingRealTransport = true;
   } else {
