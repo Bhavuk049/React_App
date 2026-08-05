@@ -887,11 +887,11 @@ export function AdminPosPage() {
               />
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex shrink-0 gap-2 overflow-x-auto pb-3 [scrollbar-width:thin]">
               <button
                 type="button"
                 onClick={() => setPickerCategory("")}
-                className={`rounded-full border px-4 py-1.5 text-sm font-medium ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium ${
                   !pickerCategory
                     ? "border-indigo-600 bg-indigo-600 text-white"
                     : "border-neutral-200 text-neutral-600 hover:border-indigo-300 hover:bg-indigo-50"
@@ -904,7 +904,7 @@ export function AdminPosPage() {
                   key={c.id}
                   type="button"
                   onClick={() => setPickerCategory(c.id)}
-                  className={`rounded-full border px-4 py-1.5 text-sm font-medium ${
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium ${
                     pickerCategory === c.id
                       ? "border-indigo-600 bg-indigo-600 text-white"
                       : "border-neutral-200 text-neutral-600 hover:border-indigo-300 hover:bg-indigo-50"
