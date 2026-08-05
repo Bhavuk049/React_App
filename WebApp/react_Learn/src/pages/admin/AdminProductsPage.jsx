@@ -17,6 +17,14 @@ import { SortableHeader } from "../../components/SortableHeader.jsx";
 import { Icon, SectionHeading } from "../../components/Icon.jsx";
 import { ICON_PATHS } from "../../utils/iconPaths.js";
 
+function describeError(err) {
+  const issues = err.data?.issues;
+  if (issues?.length) {
+    return issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join(" ");
+  }
+  return err.data?.error ?? "Failed to save product.";
+}
+
 function stripHtml(html) {
   return html
     .replace(/<[^>]*>/g, " ")
@@ -173,6 +181,11 @@ export function AdminProductsPage() {
       return;
     }
 
+    if (!stripHtml(form.description || "")) {
+      setError("Add a product description.");
+      return;
+    }
+
     const formData = new FormData();
     formData.append("name", form.name);
     formData.append("slug", form.slug);
@@ -200,7 +213,7 @@ export function AdminProductsPage() {
       }
       setShowForm(false);
     } catch (err) {
-      setError(err.data?.error ?? "Failed to save product.");
+      setError(describeError(err));
     }
   }
 
@@ -218,7 +231,7 @@ export function AdminProductsPage() {
       formData.append("isActive", String(!product.isActive));
       await updateProduct({ id: product.id, formData }).unwrap();
     } catch (err) {
-      setError(err.data?.error ?? "Failed to update product.");
+      setError(describeError(err));
     }
   }
 
@@ -315,7 +328,7 @@ export function AdminProductsPage() {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className={labelClass}>Description</label>
+                    <label className={labelClass}>Description *</label>
                     <RichTextEditor
                       value={form.description}
                       onChange={(html) => setForm({ ...form, description: html })}
